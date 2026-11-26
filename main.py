@@ -250,3 +250,117 @@ async def check_grammar(req: GrammarCheckRequest):
         status_code=500, 
         detail=f"Nem sikerült kapcsolódni a Gemini API-hoz: {str(last_exception)}"
     )
+
+class RandomPracticeRequest(BaseModel):
+    topic: Optional[str] = "Általános mindennapi A2 szókincs (Ausztria/Németország)"
+
+class RandomPracticeResponse(BaseModel):
+    words: List[WordAnalysisResponse]
+
+@app.post("/api/practice/random", response_model=RandomPracticeResponse)
+async def get_random_practice_words(req: RandomPracticeRequest):
+    """Generál 6 véletlenszerű, életszerű A2-es német szót a választott témakörben."""
+    topic = req.topic.strip() if req.topic else "Általános mindennapi A2 szókincs"
+
+    prompt = f"""
+    Generálj 6 darab változatos, életszerű, az ausztriai/németországi mindennapokban és A2-es nyelvvizsgán (ÖIF/Goethe) gyakran előforduló német szót vagy kifejezést ebben a témakörben: "{topic}".
+    Legyen köztük vegyesen főnév, ige és melléknév is! Ne csak a legbanálisabb A1-es szavakat (mint Haus, Hund, gehen) add meg, hanem valódi A2-es szintűeket.
+
+    Minden egyes szóhoz töltsd ki pontosan a sémát:
+    - german_word: A német szó alapalakban.
+    - word_type: "noun", "verb", "adjective" vagy "other".
+    - article: Főnévnél "der", "die" vagy "das", egyébként "".
+    - plural: Főnévnél a többes szám jele (pl. "-e", "-en", "-¨er"), egyébként "".
+    - conjugation_notes: Igénél E/3 jelen idő, Präteritum és Perfekt alak + vonzat (pl. "bewirbt sich, bewarb sich, hat sich beworben (+um)"), egyébként "".
+    - hungarian_translation: Pontos magyar fordítás.
+    - example_sentences: 1-2 rövid, tipikus A2-es példamondat magyar fordítással zárójelben.
+    - grammar_explanation: 1 mondatos magyar nyelvtani tipp a szó használatához.
+    """
+
+    candidate_models = ['gemini-3.5-flash-lite', 'gemini-3.8-flash']
+    last_exception = None
+
+    for model_name in candidate_models:
+        for attempt in range(3):
+            try:
+                print(f"Random A2 szavak generálása ({model_name}, próba: {attempt + 1}/3)...")
+                response = await client.aio.models.generate_content(
+                    model=model_name,
+                    contents=prompt,
+                    config=types.GenerateContentConfig(
+                        response_mime_type="application/json",
+                        response_schema=RandomPracticeResponse,
+                        temperature=0.8,  # Magasabb kreativitás, hogy ne mindig ugyanazokat dobja
+                    ),
+                )
+                if response.text:
+                    return json.loads(response.text)
+            except Exception as e:
+                last_exception = e
+                err_str = str(e)
+                if "503" in err_str or "UNAVAILABLE" in err_str:
+                    await asyncio.sleep(1.5)
+                    continue
+                else:
+                    break
+
+    raise HTTPException(
+        status_code=500,
+        detail=f"Nem sikerült random szavakat generálni: {str(last_exception)}"
+    )class RandomPracticeRequest(BaseModel):
+    topic: Optional[str] = "Általános mindennapi A2 szókincs (Ausztria/Németország)"
+
+class RandomPracticeResponse(BaseModel):
+    words: List[WordAnalysisResponse]
+
+@app.post("/api/practice/random", response_model=RandomPracticeResponse)
+async def get_random_practice_words(req: RandomPracticeRequest):
+    """Generál 6 véletlenszerű, életszerű A2-es német szót a választott témakörben."""
+    topic = req.topic.strip() if req.topic else "Általános mindennapi A2 szókincs"
+
+    prompt = f"""
+    Generálj 6 darab változatos, életszerű, az ausztriai/németországi mindennapokban és A2-es nyelvvizsgán (ÖIF/Goethe) gyakran előforduló német szót vagy kifejezést ebben a témakörben: "{topic}".
+    Legyen köztük vegyesen főnév, ige és melléknév is! Ne csak a legbanálisabb A1-es szavakat (mint Haus, Hund, gehen) add meg, hanem valódi A2-es szintűeket.
+
+    Minden egyes szóhoz töltsd ki pontosan a sémát:
+    - german_word: A német szó alapalakban.
+    - word_type: "noun", "verb", "adjective" vagy "other".
+    - article: Főnévnél "der", "die" vagy "das", egyébként "".
+    - plural: Főnévnél a többes szám jele (pl. "-e", "-en", "-¨er"), egyébként "".
+    - conjugation_notes: Igénél E/3 jelen idő, Präteritum és Perfekt alak + vonzat (pl. "bewirbt sich, bewarb sich, hat sich beworben (+um)"), egyébként "".
+    - hungarian_translation: Pontos magyar fordítás.
+    - example_sentences: 1-2 rövid, tipikus A2-es példamondat magyar fordítással zárójelben.
+    - grammar_explanation: 1 mondatos magyar nyelvtani tipp a szó használatához.
+    """
+
+    candidate_models = ['gemini-3.5-flash-lite', 'gemini-3.8-flash']
+    last_exception = None
+
+    for model_name in candidate_models:
+        for attempt in range(3):
+            try:
+                print(f"Random A2 szavak generálása ({model_name}, próba: {attempt + 1}/3)...")
+                response = await client.aio.models.generate_content(
+                    model=model_name,
+                    contents=prompt,
+                    config=types.GenerateContentConfig(
+                        response_mime_type="application/json",
+                        response_schema=RandomPracticeResponse,
+                        temperature=0.8,  # Magasabb kreativitás, hogy ne mindig ugyanazokat dobja
+                    ),
+                )
+                if response.text:
+                    return json.loads(response.text)
+            except Exception as e:
+                last_exception = e
+                err_str = str(e)
+                if "503" in err_str or "UNAVAILABLE" in err_str:
+                    await asyncio.sleep(1.5)
+                    continue
+                else:
+                    break
+
+    raise HTTPException(
+        status_code=500,
+        detail=f"Nem sikerült random szavakat generálni: {str(last_exception)}"
+    )
