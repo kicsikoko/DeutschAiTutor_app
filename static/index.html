@@ -35,21 +35,54 @@
         }
 
         header {
-            text-align: center;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
             margin-bottom: 20px;
-            padding-top: 12px;
+            padding-top: 8px;
+        }
+
+        .header-title {
+            text-align: left;
         }
 
         header h1 {
-            font-size: 1.5rem;
+            font-size: 1.4rem;
             font-weight: 700;
             color: var(--accent-color);
         }
 
         header p {
-            font-size: 0.85rem;
+            font-size: 0.8rem;
             color: var(--text-muted);
-            margin-top: 4px;
+            margin-top: 2px;
+        }
+
+        /* NYELVVÁLASZTÓ PILL */
+        .lang-switch {
+            display: flex;
+            background-color: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            padding: 3px;
+            gap: 2px;
+        }
+
+        .lang-btn {
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            padding: 6px 10px;
+            border-radius: 7px;
+            font-size: 0.8rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .lang-btn.active {
+            background-color: var(--accent-color);
+            color: white;
         }
 
         .nav-tabs {
@@ -110,7 +143,7 @@
         }
 
         button.btn-primary {
-            padding: 14px 20px;
+            padding: 14px 18px;
             border-radius: 12px;
             border: none;
             background-color: var(--accent-color);
@@ -119,6 +152,7 @@
             font-size: 0.95rem;
             cursor: pointer;
             transition: background 0.2s;
+            white-space: nowrap;
         }
 
         button.btn-primary:hover {
@@ -159,12 +193,28 @@
         .badge-success { background-color: var(--success-color); }
         .badge-error { background-color: var(--error-color); }
 
-        .translation {
-            font-size: 1.1rem;
-            color: #38bdf8;
-            font-weight: 600;
-            margin-bottom: 12px;
+        /* KÉTNYELVŰ FORDÍTÁS BLOKK (VERBFORMEN STÍLUS) */
+        .dual-translations {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            margin-bottom: 14px;
+            background: rgba(56, 189, 248, 0.06);
+            padding: 10px 12px;
+            border-radius: 10px;
+            border-left: 3px solid #38bdf8;
         }
+
+        .trans-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 1.05rem;
+            font-weight: 600;
+        }
+
+        .trans-hu { color: #38bdf8; }
+        .trans-en { color: #a5b4fc; }
 
         .section-title {
             font-size: 0.8rem;
@@ -306,21 +356,27 @@
 <body>
 
     <header>
-        <h1>Deutsch A2 Tutor</h1>
-        <p>AI Szótár és Nyelvtani Segéd</p>
+        <div class="header-title">
+            <h1>Deutsch A2 Tutor</h1>
+            <p id="appSubtitle">AI Szótár és Nyelvtani Segéd</p>
+        </div>
+        <div class="lang-switch">
+            <button id="langHuBtn" class="lang-btn active" onclick="setUiLang('hu')">🇭🇺 HU</button>
+            <button id="langEnBtn" class="lang-btn" onclick="setUiLang('en')">🇬🇧 EN</button>
+        </div>
     </header>
 
     <div class="nav-tabs">
-        <button class="tab-btn active" onclick="switchTab('szotarTab', this)">📘 Szótár</button>
-        <button class="tab-btn" onclick="switchTab('gyakorloTab', this)">🏋️ Gyakorló</button>
-        <button class="tab-btn" onclick="switchTab('nyelvtanTab', this)">📙 Nyelvtan</button>
+        <button id="tabDictBtn" class="tab-btn active" onclick="switchTab('szotarTab', this)">📘 Szótár</button>
+        <button id="tabPracBtn" class="tab-btn" onclick="switchTab('gyakorloTab', this)">🏋️ Gyakorló</button>
+        <button id="tabGramBtn" class="tab-btn" onclick="switchTab('nyelvtanTab', this)">📙 Nyelvtan</button>
     </div>
 
     <!-- ================= 1. SZÓTÁR FÜL ================= -->
     <div id="szotarTab" class="tab-content active">
         <div class="search-box">
             <input type="text" id="queryInput" placeholder="Német szó vagy mondat..." onkeypress="if(event.key==='Enter') analyzeWord()">
-            <button class="btn-primary" onclick="analyzeWord()">Elemzés</button>
+            <button id="analyzeBtn" class="btn-primary" onclick="analyzeWord()">Elemzés</button>
         </div>
 
         <div id="loading" class="loading">Gemini AI elemzés folyamatban...</div>
@@ -330,71 +386,68 @@
                 <span class="word-title" id="resWord"></span>
                 <span class="badge" id="resType"></span>
             </div>
-            <div class="translation" id="resTranslation"></div>
+
+            <div class="dual-translations">
+                <div class="trans-row trans-hu"><span>🇭🇺</span> <span id="resTransHu"></span></div>
+                <div class="trans-row trans-en" id="resTransEnRow"><span>🇬🇧</span> <span id="resTransEn"></span></div>
+            </div>
             
             <div id="conjugationContainer">
-                <div class="section-title">Nyelvtani alaktani megjegyzés</div>
+                <div id="lblMorphology" class="section-title">Nyelvtani alaktani megjegyzés</div>
                 <div class="detail-text" id="resConjugation"></div>
             </div>
 
-            <div class="section-title">Példamondatok (A2)</div>
+            <div id="lblExamples" class="section-title">Példamondatok (A2)</div>
             <ul class="examples" id="resExamples"></ul>
 
-            <div class="section-title">Magyarázat</div>
+            <div id="lblExplanation" class="section-title">Magyarázat</div>
             <div class="detail-text" id="resExplanation"></div>
 
-            <button class="btn-save" onclick="saveCurrentWord()">Mentés a szótáramba</button>
+            <button id="saveWordBtn" class="btn-save" onclick="saveCurrentWord()">Mentés a szótáramba</button>
         </div>
 
         <div class="history-section">
-            <h2>Mentett szavaim</h2>
+            <h2 id="lblSavedWords">Mentett szavaim</h2>
             <div id="historyList"></div>
         </div>
     </div>
 
     <!-- ================= 2. GYAKORLÓ FÜL ================= -->
     <div id="gyakorloTab" class="tab-content">
-        <!-- Módválasztó -->
         <div class="mode-switch">
             <button id="modeSavedBtn" class="mode-btn active" onclick="setPracticeMode('saved')">📚 Saját szavaim</button>
             <button id="modeAiBtn" class="mode-btn" onclick="setPracticeMode('ai')">🎲 Random A2 (AI)</button>
         </div>
 
-        <!-- AI Témakör választó (csak AI módban látszik) -->
         <div id="aiTopicControls" class="search-box" style="display: none; margin-bottom: 16px;">
-            <select id="topicSelect">
-                <option value="Általános mindennapi A2 szókincs (Ausztria)">Vegyes A2 (Mindennapok)</option>
-                <option value="Munka, álláskeresés, önéletrajz és AMS">Munka & AMS</option>
-                <option value="Lakhatás, bérleti szerződés, hivatalos ügyintézés">Lakhatás & Hivatalok</option>
-                <option value="Orvosnál, egészség, gyógyszertár">Orvos & Egészség</option>
-                <option value="Közlekedés, utazás, vásárlás">Utazás & Vásárlás</option>
-            </select>
-            <button class="btn-primary" onclick="fetchRandomWords()">Új csomag 🔄</button>
+            <select id="topicSelect"></select>
+            <button id="newBatchBtn" class="btn-primary" onclick="fetchRandomWords()">Új csomag 🔄</button>
         </div>
 
         <div id="practiceLoading" class="loading">Új A2 szavak generálása...</div>
 
-        <!-- Flashcard -->
         <div id="practiceContainer" class="card flashcard-box" onclick="flipCard()">
             <div id="cardFront">
                 <div style="font-size: 0.75rem; color: var(--accent-color); margin-bottom: 8px; text-transform: uppercase;" id="practiceCounter"></div>
                 <div class="word-title" id="practiceWord" style="font-size: 1.8rem;">—</div>
-                <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 16px;">Kattints ide a fordításért! 🔄</div>
+                <div id="lblFlipHint" style="font-size: 0.8rem; color: var(--text-muted); margin-top: 16px;">Kattints ide a fordításért! 🔄</div>
             </div>
-            <div id="cardBack" style="display: none; width: 100%;">
-                <div class="translation" id="practiceTranslation" style="font-size: 1.4rem; margin-bottom: 8px;">—</div>
+            <div id="cardBack" style="display: none; width: 100%; text-align: left;">
+                <div class="dual-translations">
+                    <div class="trans-row trans-hu"><span>🇭🇺</span> <span id="practiceTransHu">—</span></div>
+                    <div class="trans-row trans-en" id="practiceTransEnRow"><span>🇬🇧</span> <span id="practiceTransEn">—</span></div>
+                </div>
                 <div class="detail-text" id="practiceConjugation" style="font-size: 0.85rem; color: #a5b4fc; margin-bottom: 8px;"></div>
                 <div class="detail-text" id="practiceExample" style="font-size: 0.85rem; background: rgba(255,255,255,0.04); padding: 8px; border-radius: 8px; margin-bottom: 8px;"></div>
                 <div class="detail-text" id="practiceExplanation" style="font-size: 0.85rem; color: var(--text-muted);">—</div>
             </div>
         </div>
 
-        <!-- Mentés gomb AI módban -->
         <button id="savePracticeWordBtn" class="btn-save" style="display: none; margin-top: 0; margin-bottom: 12px;" onclick="saveCurrentPracticeWord()">💾 Mentés a saját szótáramba</button>
 
         <div class="practice-controls">
-            <button class="btn-secondary" onclick="flipCard()">🔄 Megfordítás</button>
-            <button class="btn-primary" style="flex: 1;" onclick="nextPracticeWord()">Következő szó ➡️</button>
+            <button id="flipBtn" class="btn-secondary" onclick="flipCard()">🔄 Megfordítás</button>
+            <button id="nextBtn" class="btn-primary" style="flex: 1;" onclick="nextPracticeWord()">Következő szó ➡️</button>
         </div>
     </div>
 
@@ -402,35 +455,181 @@
     <div id="nyelvtanTab" class="tab-content">
         <div class="search-box">
             <input type="text" id="grammarInput" placeholder="Írj egy mondatot (pl. Ich fahre mit den Zug...)" onkeypress="if(event.key==='Enter') checkGrammar()">
-            <button class="btn-primary" onclick="checkGrammar()">Ellenőrzés</button>
+            <button id="checkGrammarBtn" class="btn-primary" onclick="checkGrammar()">Ellenőrzés</button>
         </div>
 
         <div id="grammarLoading" class="loading">Nyelvtani elemzés folyamatban...</div>
 
         <div id="grammarResultCard" class="card" style="display: none;">
             <div class="card-header">
-                <span class="word-title">Mondat Ellenőrzés</span>
+                <span id="lblGrammarTitle" class="word-title">Mondat Ellenőrzés</span>
                 <span class="badge" id="grammarStatusBadge"></span>
             </div>
 
-            <div class="section-title">Javított mondat</div>
-            <div class="translation" id="resCorrectedSentence" style="color: #10b981;"></div>
+            <div id="lblCorrected" class="section-title">Javított mondat</div>
+            <div class="trans-row" id="resCorrectedSentence" style="color: #10b981; margin-bottom: 12px;"></div>
 
-            <div class="section-title">Nyelvtani elemek</div>
+            <div id="lblGrammarTags" class="section-title">Nyelvtani elemek</div>
             <div class="tag-list" id="resGrammarTags"></div>
 
-            <div class="section-title">Magyarázat</div>
+            <div id="lblGrammarExpl" class="section-title">Magyarázat</div>
             <div class="detail-text" id="resGrammarExplanation"></div>
         </div>
     </div>
 
     <script>
+        let currentUiLang = localStorage.getItem('uiLang') || 'hu';
         let currentAnalysis = null;
         let savedWords = [];
         let aiPracticeWords = [];
-        let practiceMode = 'saved'; // 'saved' vagy 'ai'
+        let practiceMode = 'saved';
         let currentPracticeIndex = 0;
         let isCardFlipped = false;
+
+        const i18n = {
+            hu: {
+                subtitle: "AI Szótár és Nyelvtani Segéd",
+                tabDict: "📘 Szótár",
+                tabPrac: "🏋️ Gyakorló",
+                tabGram: "📙 Nyelvtan",
+                queryPlaceholder: "Német szó vagy mondat...",
+                analyzeBtn: "Elemzés",
+                loading: "Gemini AI elemzés folyamatban...",
+                lblMorphology: "Nyelvtani alaktani megjegyzés",
+                lblExamples: "Példamondatok (A2)",
+                lblExplanation: "Magyarázat",
+                saveWordBtn: "Mentés a szótáramba",
+                lblSavedWords: "Mentett szavaim",
+                emptyHistory: "Még nincs mentett szavad.",
+                modeSaved: "📚 Saját szavaim",
+                modeAi: "🎲 Random A2 (AI)",
+                newBatchBtn: "Új csomag 🔄",
+                practiceLoading: "Új A2 szavak generálása...",
+                lblFlipHint: "Kattints ide a fordításért! 🔄",
+                savePracticeBtn: "💾 Mentés a saját szótáramba",
+                flipBtn: "🔄 Megfordítás",
+                nextBtn: "Következő szó ➡️",
+                noSavedTitle: "Nincs mentett szó!",
+                clickBatchTitle: "Kattints az Új csomag gombra!",
+                noSavedSub: "Először ments el szavakat a szótár fülön.",
+                batchDoneConfirm: "Végigértél ezen a 6 szavas csomagon! Kérsz egy új adagot?",
+                grammarPlaceholder: "Írj egy mondatot (pl. Ich fahre mit den Zug...)",
+                checkGrammarBtn: "Ellenőrzés",
+                grammarLoading: "Nyelvtani elemzés folyamatban...",
+                lblGrammarTitle: "Mondat Ellenőrzés",
+                lblCorrected: "Javított mondat",
+                lblGrammarTags: "Nyelvtani elemek",
+                lblGrammarExpl: "Magyarázat",
+                badgeOk: "HELYES MONDAT ✓",
+                badgeErr: "HIBA A MONDATBAN ✗",
+                savedAlert: "Sikeresen elmentve!",
+                topics: [
+                    { val: "Általános mindennapi A2 szókincs (Ausztria)", label: "Vegyes A2 (Mindennapok)" },
+                    { val: "Munka, álláskeresés, önéletrajz és AMS", label: "Munka & AMS" },
+                    { val: "Lakhatás, bérleti szerződés, hivatalos ügyintézés", label: "Lakhatás & Hivatalok" },
+                    { val: "Orvosnál, egészség, gyógyszertár", label: "Orvos & Egészség" },
+                    { val: "Közlekedés, utazás, vásárlás", label: "Utazás & Vásárlás" }
+                ]
+            },
+            en: {
+                subtitle: "AI Dictionary & Grammar Tutor",
+                tabDict: "📘 Dictionary",
+                tabPrac: "🏋️ Practice",
+                tabGram: "📙 Grammar",
+                queryPlaceholder: "German word or sentence...",
+                analyzeBtn: "Analyze",
+                loading: "Gemini AI analysis in progress...",
+                lblMorphology: "Morphology & Grammar Notes",
+                lblExamples: "Example Sentences (A2)",
+                lblExplanation: "Explanation",
+                saveWordBtn: "Save to My Vocabulary",
+                lblSavedWords: "Saved Vocabulary",
+                emptyHistory: "No saved words yet.",
+                modeSaved: "📚 My Words",
+                modeAi: "🎲 Random A2 (AI)",
+                newBatchBtn: "New Batch 🔄",
+                practiceLoading: "Generating new A2 words...",
+                lblFlipHint: "Tap card to reveal translation! 🔄",
+                savePracticeBtn: "💾 Save to My Vocabulary",
+                flipBtn: "🔄 Flip Card",
+                nextBtn: "Next Word ➡️",
+                noSavedTitle: "No saved words!",
+                clickBatchTitle: "Click 'New Batch' to start!",
+                noSavedSub: "Save some words in the Dictionary tab first.",
+                batchDoneConfirm: "You finished this 6-word batch! Generate a new one?",
+                grammarPlaceholder: "Write a German sentence (e.g. Ich fahre mit den Zug...)",
+                checkGrammarBtn: "Check",
+                grammarLoading: "Analyzing sentence grammar...",
+                lblGrammarTitle: "Sentence Check",
+                lblCorrected: "Corrected Sentence",
+                lblGrammarTags: "Grammar Structures",
+                lblGrammarExpl: "Explanation",
+                badgeOk: "CORRECT SENTENCE ✓",
+                badgeErr: "GRAMMAR ERROR ✗",
+                savedAlert: "Saved successfully!",
+                topics: [
+                    { val: "General everyday A2 vocabulary (Austria)", label: "General A2 (Everyday)" },
+                    { val: "Work, job hunting, CV and AMS", label: "Work & Job Hunting" },
+                    { val: "Housing, rental contract, bureaucracy", label: "Housing & Bureaucracy" },
+                    { val: "At the doctor, health, pharmacy", label: "Doctor & Health" },
+                    { val: "Transport, travel, shopping", label: "Travel & Shopping" }
+                ]
+            }
+        };
+
+        function setUiLang(lang) {
+            currentUiLang = lang;
+            localStorage.setItem('uiLang', lang);
+
+            document.getElementById('langHuBtn').classList.toggle('active', lang === 'hu');
+            document.getElementById('langEnBtn').classList.toggle('active', lang === 'en');
+
+            const t = i18n[lang];
+            document.getElementById('appSubtitle').innerText = t.subtitle;
+            document.getElementById('tabDictBtn').innerText = t.tabDict;
+            document.getElementById('tabPracBtn').innerText = t.tabPrac;
+            document.getElementById('tabGramBtn').innerText = t.tabGram;
+            document.getElementById('queryInput').placeholder = t.queryPlaceholder;
+            document.getElementById('analyzeBtn').innerText = t.analyzeBtn;
+            document.getElementById('loading').innerText = t.loading;
+            document.getElementById('lblMorphology').innerText = t.lblMorphology;
+            document.getElementById('lblExamples').innerText = t.lblExamples;
+            document.getElementById('lblExplanation').innerText = t.lblExplanation;
+            document.getElementById('saveWordBtn').innerText = t.saveWordBtn;
+            document.getElementById('lblSavedWords').innerText = t.lblSavedWords;
+
+            document.getElementById('modeSavedBtn').innerText = t.modeSaved;
+            document.getElementById('modeAiBtn').innerText = t.modeAi;
+            document.getElementById('newBatchBtn').innerText = t.newBatchBtn;
+            document.getElementById('practiceLoading').innerText = t.practiceLoading;
+            document.getElementById('lblFlipHint').innerText = t.lblFlipHint;
+            document.getElementById('savePracticeWordBtn').innerText = t.savePracticeBtn;
+            document.getElementById('flipBtn').innerText = t.flipBtn;
+            document.getElementById('nextBtn').innerText = t.nextBtn;
+
+            document.getElementById('grammarInput').placeholder = t.grammarPlaceholder;
+            document.getElementById('checkGrammarBtn').innerText = t.checkGrammarBtn;
+            document.getElementById('grammarLoading').innerText = t.grammarLoading;
+            document.getElementById('lblGrammarTitle').innerText = t.lblGrammarTitle;
+            document.getElementById('lblCorrected').innerText = t.lblCorrected;
+            document.getElementById('lblGrammarTags').innerText = t.lblGrammarTags;
+            document.getElementById('lblGrammarExpl').innerText = t.lblGrammarExpl;
+
+            // Témakör dropdown frissítése
+            const topicSelect = document.getElementById('topicSelect');
+            const prevIndex = topicSelect.selectedIndex >= 0 ? topicSelect.selectedIndex : 0;
+            topicSelect.innerHTML = '';
+            t.topics.forEach(item => {
+                const opt = document.createElement('option');
+                opt.value = item.val;
+                opt.innerText = item.label;
+                topicSelect.appendChild(opt);
+            });
+            topicSelect.selectedIndex = prevIndex;
+
+            renderHistoryList();
+            showPracticeCard();
+        }
 
         function switchTab(tabId, btnElement) {
             document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
@@ -453,15 +652,15 @@
                 const res = await fetch('/api/analyze', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ query })
+                    body: JSON.stringify({ query, lang: currentUiLang })
                 });
                 const data = await res.json();
-                if (!res.ok) throw new Error(data.detail || "Hiba a lekérés során");
+                if (!res.ok) throw new Error(data.detail || "API error");
 
                 currentAnalysis = data;
                 renderResult(currentAnalysis);
             } catch (err) {
-                alert("Hiba történt: " + err.message);
+                alert("Error: " + err.message);
             } finally {
                 document.getElementById('loading').style.display = 'none';
             }
@@ -471,7 +670,16 @@
             const wordDisplay = data.article ? `${data.article} ${data.german_word} ${data.plural ? '(' + data.plural + ')' : ''}` : data.german_word;
             document.getElementById('resWord').innerText = wordDisplay;
             document.getElementById('resType').innerText = data.word_type;
-            document.getElementById('resTranslation').innerText = data.hungarian_translation;
+            document.getElementById('resTransHu').innerText = data.hungarian_translation;
+
+            const enRow = document.getElementById('resTransEnRow');
+            if (data.english_translation) {
+                enRow.style.display = 'flex';
+                document.getElementById('resTransEn').innerText = data.english_translation;
+            } else {
+                enRow.style.display = 'none';
+            }
+
             document.getElementById('resConjugation').innerText = data.conjugation_notes || '—';
             document.getElementById('resExplanation').innerText = data.grammar_explanation || '—';
 
@@ -492,7 +700,7 @@
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(wordObj)
             });
-            if (!res.ok) throw new Error("Mentési hiba!");
+            if (!res.ok) throw new Error("Save failed!");
             await loadHistory();
         }
 
@@ -500,7 +708,7 @@
             if (!currentAnalysis) return;
             try {
                 await saveWordToDb(currentAnalysis);
-                alert("Sikeresen elmentve!");
+                alert(i18n[currentUiLang].savedAlert);
             } catch (err) {
                 alert(err.message);
             }
@@ -510,29 +718,36 @@
             try {
                 const res = await fetch('/api/words');
                 savedWords = await res.json();
-                const container = document.getElementById('historyList');
-                container.innerHTML = '';
-
-                if (savedWords.length === 0) {
-                    container.innerHTML = '<div style="color: var(--text-muted); text-align: center; padding: 12px;">Még nincs mentett szavad.</div>';
-                    return;
-                }
-
-                savedWords.forEach(w => {
-                    const item = document.createElement('div');
-                    item.className = 'history-item';
-                    const title = w.article ? `${w.article} ${w.german_word}` : w.german_word;
-                    item.innerHTML = `
-                        <div>
-                            <strong>${title}</strong>
-                            <div style="font-size:0.85rem; color: var(--text-muted);">${w.hungarian_translation}</div>
-                        </div>
-                    `;
-                    container.appendChild(item);
-                });
+                renderHistoryList();
             } catch (err) {
-                console.error("Szótár betöltési hiba", err);
+                console.error("History load error", err);
             }
+        }
+
+        function renderHistoryList() {
+            const container = document.getElementById('historyList');
+            container.innerHTML = '';
+
+            if (savedWords.length === 0) {
+                container.innerHTML = `<div style="color: var(--text-muted); text-align: center; padding: 12px;">${i18n[currentUiLang].emptyHistory}</div>`;
+                return;
+            }
+
+            savedWords.forEach(w => {
+                const item = document.createElement('div');
+                item.className = 'history-item';
+                const title = w.article ? `${w.article} ${w.german_word}` : w.german_word;
+                const subTrans = w.english_translation
+                    ? `🇭🇺 ${w.hungarian_translation} &nbsp;|&nbsp; 🇬🇧 ${w.english_translation}`
+                    : `🇭🇺 ${w.hungarian_translation}`;
+                item.innerHTML = `
+                    <div>
+                        <strong>${title}</strong>
+                        <div style="font-size:0.85rem; color: var(--text-muted); margin-top: 2px;">${subTrans}</div>
+                    </div>
+                `;
+                container.appendChild(item);
+            });
         }
 
         /* --- GYAKORLÓ LOGIKA --- */
@@ -569,16 +784,16 @@
                 const res = await fetch('/api/practice/random', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ topic })
+                    body: JSON.stringify({ topic, lang: currentUiLang })
                 });
                 const data = await res.json();
-                if (!res.ok) throw new Error(data.detail || "Hiba a generálás során");
+                if (!res.ok) throw new Error(data.detail || "Generation error");
 
                 aiPracticeWords = data.words || [];
                 currentPracticeIndex = 0;
                 showPracticeCard();
             } catch (err) {
-                alert("Hiba történt: " + err.message);
+                alert("Error: " + err.message);
             } finally {
                 document.getElementById('practiceLoading').style.display = 'none';
                 document.getElementById('practiceContainer').style.display = 'flex';
@@ -590,11 +805,13 @@
 
         function showPracticeCard() {
             const activeList = practiceMode === 'ai' ? aiPracticeWords : savedWords;
+            const t = i18n[currentUiLang];
 
             if (activeList.length === 0) {
                 document.getElementById('practiceCounter').innerText = '';
-                document.getElementById('practiceWord').innerText = practiceMode === 'saved' ? "Nincs mentett szó!" : "Kattints az Új csomag gombra!";
-                document.getElementById('practiceTranslation').innerText = "Először ments el szavakat a szótár fülön.";
+                document.getElementById('practiceWord').innerText = practiceMode === 'saved' ? t.noSavedTitle : t.clickBatchTitle;
+                document.getElementById('practiceTransHu').innerText = t.noSavedSub;
+                document.getElementById('practiceTransEnRow').style.display = 'none';
                 document.getElementById('practiceConjugation').innerText = '';
                 document.getElementById('practiceExample').innerText = '';
                 document.getElementById('practiceExplanation').innerText = '';
@@ -610,7 +827,16 @@
 
             document.getElementById('practiceCounter').innerText = `${currentPracticeIndex + 1} / ${activeList.length}`;
             document.getElementById('practiceWord').innerText = displayTitle;
-            document.getElementById('practiceTranslation').innerText = wordObj.hungarian_translation;
+            document.getElementById('practiceTransHu').innerText = wordObj.hungarian_translation;
+
+            const enRow = document.getElementById('practiceTransEnRow');
+            if (wordObj.english_translation) {
+                enRow.style.display = 'flex';
+                document.getElementById('practiceTransEn').innerText = wordObj.english_translation;
+            } else {
+                enRow.style.display = 'none';
+            }
+
             document.getElementById('practiceConjugation').innerText = wordObj.conjugation_notes || '';
             document.getElementById('practiceExample').innerText = (wordObj.example_sentences && wordObj.example_sentences.length > 0) ? wordObj.example_sentences[0] : '';
             document.getElementById('practiceExplanation').innerText = wordObj.grammar_explanation || '';
@@ -634,12 +860,11 @@
             if (activeList.length === 0) return;
 
             if (practiceMode === 'ai') {
-                // AI csomagon végigmegy sorban, a végén felajánlja az új csomagot
                 if (currentPracticeIndex + 1 < activeList.length) {
                     currentPracticeIndex++;
                     showPracticeCard();
                 } else {
-                    if (confirm("Végigértél ezen a 6 szavas csomagon! Kérsz egy új adagot?")) {
+                    if (confirm(i18n[currentUiLang].batchDoneConfirm)) {
                         fetchRandomWords();
                     } else {
                         currentPracticeIndex = 0;
@@ -657,7 +882,7 @@
             const wordObj = aiPracticeWords[currentPracticeIndex];
             try {
                 await saveWordToDb(wordObj);
-                alert(`"${wordObj.german_word}" elmentve a saját szótáradba!`);
+                alert(`"${wordObj.german_word}" — ${i18n[currentUiLang].savedAlert}`);
             } catch (err) {
                 alert(err.message);
             }
@@ -675,27 +900,28 @@
                 const res = await fetch('/api/grammar/check', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ sentence })
+                    body: JSON.stringify({ sentence, lang: currentUiLang })
                 });
 
                 const data = await res.json();
-                if (!res.ok) throw new Error(data.detail || "Hiba az ellenőrzés során");
+                if (!res.ok) throw new Error(data.detail || "Check failed");
 
                 renderGrammarResult(data);
             } catch (err) {
-                alert("Hiba történt: " + err.message);
+                alert("Error: " + err.message);
             } finally {
                 document.getElementById('grammarLoading').style.display = 'none';
             }
         }
 
         function renderGrammarResult(data) {
+            const t = i18n[currentUiLang];
             const badge = document.getElementById('grammarStatusBadge');
             if (data.is_correct) {
-                badge.innerText = "HELYES MONDAT ✓";
+                badge.innerText = t.badgeOk;
                 badge.className = "badge badge-success";
             } else {
-                badge.innerText = "HIBA A MONDATBAN ✗";
+                badge.innerText = t.badgeErr;
                 badge.className = "badge badge-error";
             }
 
@@ -714,6 +940,7 @@
             document.getElementById('grammarResultCard').style.display = 'block';
         }
 
+        setUiLang(currentUiLang);
         loadHistory();
     </script>
 </body>

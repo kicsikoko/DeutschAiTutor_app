@@ -12,17 +12,15 @@ from dotenv import load_dotenv
 from google import genai
 from google.genai import types
 
-# Környezeti változók betöltése a .env fájlból
 load_dotenv()
 
-GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
+API_KEY = os.getenv("GEMINI_API_KEY")
+if not API_KEY:
+    raise RuntimeError("Hiányzik a GEMINI_API_KEY a .env fájlból!")
 
-if not GEMINI_API_KEY:
-    raise ValueError("Hiba: GEMINI_API_KEY nem található a .env fájlban!")
+client = genai.Client(api_key=API_KEY)
 
-client = genai.Client(api_key=GEMINI_API_KEY)
-
-app = FastAPI(title="Deutsch A2 Context & Tutor API")
+app = FastAPI(title="Deutsch A2 Tutor API")
 
 app.add_middleware(
     CORSMiddleware,
@@ -32,27 +30,29 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Statikus mappák csatolása a PWA / Frontendhez
-app.mount("/static", StaticFiles(directory="static"), name="static")
+DB_PATH = "deutsch_learning.db"
 
 def init_db():
-    conn = sqlite3.connect("deutsch_learning.db")
+    conn = sqlite3.connect(DB_PATH)
     cursor = conn.cursor()
-    cursor.execute('''
-        CREATE TABLE IF NOT EXISTS vocabulary (
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS words (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             german_word TEXT NOT NULL,
             word_type TEXT,
             article TEXT,
             plural TEXT,
             conjugation_notes TEXT,
-            hungarian_translation TEXT NOT NULL,
+            hungarian_translation TEXT,
+            english_translation TEXT DEFAULT '',
             example_sentences TEXT,
-            grammar_explanation TEXT,
-            level INTEGER DEFAULT 0,
-            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            grammar_explanation TEXT
         )
-    ''')
+    """)
+    try:
+        cursor.execute("ALTER TABLE words ADD COLUMN english_translation TEXT DEFAULT ''")
+    except sqlite3.OperationalError:
+        pass
     conn.commit()
     conn.close()
 
@@ -61,53 +61,61 @@ init_db()
 # --- PYDANTIC SCHEMAS ---
 class WordAnalysisRequest(BaseModel):
     query: str
+    lang: Optional[str] = "hu"
 
 class WordAnalysisResponse(BaseModel):
     german_word: str
-    word_type: str  # "noun", "verb", "adjective", "other"
-    article: str  # "der", "die", "das", vagy üres string
-    plural: str  # pl. "-e", "-en", "-¨e" vagy üres string
-    conjugation_notes: str  # pl. "ruft an, hat angerufen (+Akk)"
-    hungarian_translation: str
-    example_sentences: List[str]  # 2-3 példamondat magyar fordítással
-    grammar_explanation: str  # Rövid A2 nyelvtani magyarázat magyarul
-
-class SaveWordRequest(BaseModel):
-    german_word: str
     word_type: str
-    article: str = ""
-    plural: str = ""
-    conjugation_notes: str = ""
+    article: str
+    plural: str
+    conjugation_notes: str
     hungarian_translation: str
+    english_translation: str = ""
     example_sentences: List[str]
-    grammar_explanation: str = ""
+    grammar_explanation: str
 
-# --- ENDPOINTS ---
+class GrammarCheckRequest(BaseModel):
+    sentence: str
+    lang: Optional[str] = "hu"
 
-@app.get("/")
-def read_root():
-    """Visszaadja a PWA frontend felületet (static/index.html)."""
-    return FileResponse("static/index.html")
+class GrammarCheckResponse(BaseModel):
+    original_sentence: str
+    is_correct: bool
+    corrected_sentence: str
+    explanation: str
+    grammar_points: List[str]
 
+class RandomPracticeRequest(BaseModel):
+    topic: Optional[str] = "Általános mindennapi A2 szókincs (Ausztria/Németország)"
+    lang: Optional[str] = "hu"
+
+class RandomPracticeResponse(BaseModel):
+    words: List[WordAnalysisResponse]
+
+
+# --- 1. SZÓELEMZÉS ENDPOINT ---
 @app.post("/api/analyze", response_model=WordAnalysisResponse)
 async def analyze_word(req: WordAnalysisRequest):
-    """Meghívja a Gemini API-t automatikus újrapróbálkozással (retry) és modell-tartalékolással."""
     word = req.query.strip()
     if not word:
-        raise HTTPException(status_code=400, detail="Üres kifejezést adtál meg!")
+        raise HTTPException(status_code=400, detail="Empty query / Üres kifejezés!")
+
+    target_lang = "English" if req.lang == "en" else "Hungarian"
 
     prompt = f"""
-    Elemzed ezt a német kifejezést vagy mondatot a magyarul tanuló A2 szintű diáknak: "{word}"
-    
-    Add meg a következőket:
-    - german_word: A pontos német szó alapalaki formában (vagy a kifejezés).
-    - word_type: "noun", "verb", "adjective" vagy "other".
-    - article: Főnév esetén "der", "die", vagy "das". Egyébként üres string "".
-    - plural: Főnév esetén a többes szám jele (pl. "-e", "-en", "-¨e"). Egyébként üres string "".
-    - conjugation_notes: Ige esetén E/3 jelen idő, Präteritum és Perfekt alak + vonzat (pl. "ruft an, hat angerufen (+Akkusativ)"). Főnévnél/másnál üres string "".
-    - hungarian_translation: Pontos magyar fordítás.
-    - example_sentences: 2-3 életszerű, osztrák/német A2 mindennapi példamondat magyar fordítással zárójelben.
-    - grammar_explanation: Rövid, 1-2 mondatos magyar nyelvtani magyarázat (pl. elváló igekötő, Dativ-ot vonzó prepozíció, stb.).
+    Analyze this German word, phrase, or sentence for an A2-level learner: "{word}"
+    The user's active UI language is {target_lang}.
+
+    Return strict JSON matching the schema:
+    - german_word: The exact German word in base form (or the expression).
+    - word_type: "noun", "verb", "adjective", or "other".
+    - article: For nouns "der", "die", or "das". Otherwise "".
+    - plural: For nouns the plural ending/form (e.g. "-e", "-en", "-¨e"). Otherwise "".
+    - conjugation_notes: For verbs 3rd person singular present, Präteritum, and Perfekt + case/preposition (e.g. "ruft an, hat angerufen (+Akkusativ)"). Otherwise "".
+    - hungarian_translation: Accurate Hungarian translation.
+    - english_translation: Accurate English translation.
+    - example_sentences: 2-3 realistic Austrian/German A2 everyday example sentences with {target_lang} translation in parentheses.
+    - grammar_explanation: Concise 1-2 sentence grammar explanation in {target_lang} (e.g. separable prefix, Dativ preposition, etc.).
     """
 
     candidate_models = ['gemini-3.5-flash-lite', 'gemini-3.8-flash']
@@ -116,7 +124,6 @@ async def analyze_word(req: WordAnalysisRequest):
     for model_name in candidate_models:
         for attempt in range(3):
             try:
-                print(f"Kapcsolódás: {model_name} (próbálkozás: {attempt + 1}/3)...")
                 response = await client.aio.models.generate_content(
                     model=model_name,
                     contents=prompt,
@@ -127,96 +134,80 @@ async def analyze_word(req: WordAnalysisRequest):
                     ),
                 )
                 if response.text:
-                    data = json.loads(response.text)
-                    return data
+                    return json.loads(response.text)
             except Exception as e:
                 last_exception = e
-                err_str = str(e)
-                print(f"⚠️ {model_name} hiba ({err_str})")
-                
-                if "503" in err_str or "UNAVAILABLE" in err_str:
-                    print("Túlterheltség (503), várakozás 1.5 másodpercet az újrapróbálkozás előtt...")
+                if "503" in str(e) or "UNAVAILABLE" in str(e):
                     await asyncio.sleep(1.5)
                     continue
-                else:
-                    break
+                break
 
-    raise HTTPException(
-        status_code=500, 
-        detail=f"Nem sikerült kapcsolódni a Gemini API-hoz. Utolsó hiba: {str(last_exception)}"
-    )
+    raise HTTPException(status_code=500, detail=f"Gemini API Error: {str(last_exception)}")
+
+
+# --- 2. MENTÉS ÉS LEKÉRDEZÉS (SQLITE) ---
 @app.post("/api/words/save")
-def save_word(word: SaveWordRequest):
-    conn = sqlite3.connect("deutsch_learning.db")
+def save_word(word: WordAnalysisResponse):
+    conn = sqlite3.connect(DB_PATH)
     cursor = conn.cursor()
-    cursor.execute('''
-        INSERT INTO vocabulary 
-        (german_word, word_type, article, plural, conjugation_notes, hungarian_translation, example_sentences, grammar_explanation)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-    ''', (
+    cursor.execute("""
+        INSERT INTO words (
+            german_word, word_type, article, plural,
+            conjugation_notes, hungarian_translation, english_translation,
+            example_sentences, grammar_explanation
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+    """, (
         word.german_word,
         word.word_type,
         word.article,
         word.plural,
         word.conjugation_notes,
         word.hungarian_translation,
+        word.english_translation,
         json.dumps(word.example_sentences, ensure_ascii=False),
         word.grammar_explanation
     ))
     conn.commit()
-    word_id = cursor.lastrowid
     conn.close()
-    return {"status": "success", "id": word_id}
+    return {"status": "saved"}
 
 @app.get("/api/words")
-def get_all_words():
-    conn = sqlite3.connect("deutsch_learning.db")
+def get_words():
+    conn = sqlite3.connect(DB_PATH)
+    conn.row_factory = sqlite3.Row
     cursor = conn.cursor()
-    cursor.execute("SELECT id, german_word, article, hungarian_translation, example_sentences, grammar_explanation FROM vocabulary ORDER BY id DESC")
+    cursor.execute("SELECT * FROM words ORDER BY id DESC")
     rows = cursor.fetchall()
     conn.close()
-    
-    words = []
-    for r in rows:
-        words.append({
-            "id": r[0],
-            "german_word": r[1],
-            "article": r[2],
-            "hungarian_translation": r[3],
-            "example_sentences": json.loads(r[4]) if r[4] else [],
-            "grammar_explanation": r[5]
-        })
-    return words
 
-# --- ÉS ÚJ PYDANTIC SCHEMAS A NYELVTANHOZ ---
-class GrammarCheckRequest(BaseModel):
-    sentence: str
+    result = []
+    for row in rows:
+        item = dict(row)
+        item["english_translation"] = item.get("english_translation") or ""
+        item["example_sentences"] = json.loads(item["example_sentences"]) if item["example_sentences"] else []
+        result.append(item)
+    return result
 
-class GrammarCheckResponse(BaseModel):
-    original_sentence: str
-    is_correct: bool
-    corrected_sentence: str
-    explanation: str
-    grammar_points: List[str]
 
-# --- ÚJ ENDPOINT: NYELVTAN ÉS MONDATELLENŐRZÉS ---
-
+# --- 3. NYELVTAN ÉS MONDATELLENŐRZÉS ---
 @app.post("/api/grammar/check", response_model=GrammarCheckResponse)
 async def check_grammar(req: GrammarCheckRequest):
-    """Elemzi a felhasználó által beírt német mondatot, kijavítja a hibákat és elmagyarázza a nyelvtant."""
     sentence = req.sentence.strip()
     if not sentence:
-        raise HTTPException(status_code=400, detail="Üres mondatot adtál meg!")
+        raise HTTPException(status_code=400, detail="Empty sentence / Üres mondat!")
+
+    target_lang = "English" if req.lang == "en" else "Hungarian"
 
     prompt = f"""
-    Elemzed ezt a német mondatot egy magyarul tanuló A2/B1 szintű diáknak: "{sentence}"
+    Analyze this German sentence for an A2/B1 learner: "{sentence}"
+    Write all explanations and grammar tags in {target_lang}.
 
-    Add meg a választ szigorúan JSON-ben:
-    - original_sentence: A beírt mondat.
-    - is_correct: True, ha a mondat nyelvtanilag és szórendileg 100%-ban helyes, egyébként False.
-    - corrected_sentence: A helyes német mondat (ha eredetileg is jó volt, akkor megegyezik a beírttal).
-    - explanation: Részletes magyar nyelvtani magyarázat a hibákról vagy a szerkezetről (pl. igehelyzet, Dativ/Akkusativ prepozíciók, elváló igék, Nebensatz szabályok).
-    - grammar_points: A mondatban előforduló fő nyelvtani elemek listája (pl. ["Dativ prepozíció (mit)", "Perfekt igealak", "Verb an Position 2"]).
+    Return strict JSON:
+    - original_sentence: The input sentence.
+    - is_correct: True if grammatically and syntactically 100% correct, otherwise False.
+    - corrected_sentence: The corrected German sentence.
+    - explanation: Detailed grammar explanation in {target_lang} covering word order, Dativ/Akkusativ prepositions, separable verbs, or subordinate clauses.
+    - grammar_points: List of key grammatical structures present (in {target_lang}, keeping German keywords like Dativ, Perfekt, Nebensatz).
     """
 
     candidate_models = ['gemini-3.5-flash-lite', 'gemini-3.8-flash']
@@ -225,7 +216,6 @@ async def check_grammar(req: GrammarCheckRequest):
     for model_name in candidate_models:
         for attempt in range(3):
             try:
-                print(f"Nyelvtanelemzés ({model_name}, próbálkozás: {attempt + 1}/3)...")
                 response = await client.aio.models.generate_content(
                     model=model_name,
                     contents=prompt,
@@ -239,42 +229,35 @@ async def check_grammar(req: GrammarCheckRequest):
                     return json.loads(response.text)
             except Exception as e:
                 last_exception = e
-                err_str = str(e)
-                if "503" in err_str or "UNAVAILABLE" in err_str:
+                if "503" in str(e) or "UNAVAILABLE" in str(e):
                     await asyncio.sleep(1.5)
                     continue
-                else:
-                    break
+                break
 
-    raise HTTPException(
-        status_code=500, 
-        detail=f"Nem sikerült kapcsolódni a Gemini API-hoz: {str(last_exception)}"
-    )
+    raise HTTPException(status_code=500, detail=f"Gemini API Error: {str(last_exception)}")
 
-class RandomPracticeRequest(BaseModel):
-    topic: Optional[str] = "Általános mindennapi A2 szókincs (Ausztria/Németország)"
 
-class RandomPracticeResponse(BaseModel):
-    words: List[WordAnalysisResponse]
-
+# --- 4. RANDOM A2 GYAKORLÓ ---
 @app.post("/api/practice/random", response_model=RandomPracticeResponse)
 async def get_random_practice_words(req: RandomPracticeRequest):
-    """Generál 6 véletlenszerű, életszerű A2-es német szót a választott témakörben."""
-    topic = req.topic.strip() if req.topic else "Általános mindennapi A2 szókincs"
+    topic = req.topic.strip() if req.topic else "General everyday A2 vocabulary (Austria/Germany)"
+    target_lang = "English" if req.lang == "en" else "Hungarian"
 
     prompt = f"""
-    Generálj 6 darab változatos, életszerű, az ausztriai/németországi mindennapokban és A2-es nyelvvizsgán (ÖIF/Goethe) gyakran előforduló német szót vagy kifejezést ebben a témakörben: "{topic}".
-    Legyen köztük vegyesen főnév, ige és melléknév is! Ne csak a legbanálisabb A1-es szavakat (mint Haus, Hund, gehen) add meg, hanem valódi A2-es szintűeket.
+    Generate 6 varied, realistic A2-level German words or expressions frequently used in everyday life in Austria/Germany and on A2 exams (ÖIF/Goethe) in the topic: "{topic}".
+    Include a mix of nouns, verbs, and adjectives. Avoid overly trivial A1 words (like Haus, Hund, gehen); choose true A2 vocabulary.
+    Write example sentence translations and grammar tips in {target_lang}.
 
-    Minden egyes szóhoz töltsd ki pontosan a sémát:
-    - german_word: A német szó alapalakban.
-    - word_type: "noun", "verb", "adjective" vagy "other".
-    - article: Főnévnél "der", "die" vagy "das", egyébként "".
-    - plural: Főnévnél a többes szám jele (pl. "-e", "-en", "-¨er"), egyébként "".
-    - conjugation_notes: Igénél E/3 jelen idő, Präteritum és Perfekt alak + vonzat (pl. "bewirbt sich, bewarb sich, hat sich beworben (+um)"), egyébként "".
-    - hungarian_translation: Pontos magyar fordítás.
-    - example_sentences: 1-2 rövid, tipikus A2-es példamondat magyar fordítással zárójelben.
-    - grammar_explanation: 1 mondatos magyar nyelvtani tipp a szó használatához.
+    For each word, strictly populate:
+    - german_word: Base German word.
+    - word_type: "noun", "verb", "adjective", or "other".
+    - article: "der", "die", or "das" for nouns, otherwise "".
+    - plural: Plural ending for nouns (e.g. "-e", "-en", "-¨er"), otherwise "".
+    - conjugation_notes: For verbs 3rd person singular present, Präteritum, Perfekt + case/preposition, otherwise "".
+    - hungarian_translation: Accurate Hungarian translation.
+    - english_translation: Accurate English translation.
+    - example_sentences: 1-2 short, typical A2 example sentences with {target_lang} translation in parentheses.
+    - grammar_explanation: 1-sentence grammar tip in {target_lang}.
     """
 
     candidate_models = ['gemini-3.5-flash-lite', 'gemini-3.8-flash']
@@ -283,28 +266,30 @@ async def get_random_practice_words(req: RandomPracticeRequest):
     for model_name in candidate_models:
         for attempt in range(3):
             try:
-                print(f"Random A2 szavak generálása ({model_name}, próba: {attempt + 1}/3)...")
                 response = await client.aio.models.generate_content(
                     model=model_name,
                     contents=prompt,
                     config=types.GenerateContentConfig(
                         response_mime_type="application/json",
                         response_schema=RandomPracticeResponse,
-                        temperature=0.8,  # Magasabb kreativitás, hogy ne mindig ugyanazokat dobja
+                        temperature=0.8,
                     ),
                 )
                 if response.text:
                     return json.loads(response.text)
             except Exception as e:
                 last_exception = e
-                err_str = str(e)
-                if "503" in err_str or "UNAVAILABLE" in err_str:
+                if "503" in str(e) or "UNAVAILABLE" in str(e):
                     await asyncio.sleep(1.5)
                     continue
-                else:
-                    break
+                break
 
-    raise HTTPException(
-        status_code=500,
-        detail=f"Nem sikerült random szavakat generálni: {str(last_exception)}"
-    )
+    raise HTTPException(status_code=500, detail=f"Gemini API Error: {str(last_exception)}")
+
+
+# --- STATIKUS FÁJLOK KISZOLGÁLÁSA ---
+app.mount("/static", StaticFiles(directory="static"), name="static")
+
+@app.get("/")
+def read_index():
+    return FileResponse("static/index.html")
