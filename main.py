@@ -7,6 +7,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse
+from fastapi import FastAPI, HTTPException, UploadFile, File
 from pydantic import BaseModel
 from dotenv import load_dotenv
 from google import genai
@@ -286,6 +287,125 @@ async def get_random_practice_words(req: RandomPracticeRequest):
 
     raise HTTPException(status_code=500, detail=f"Gemini API Error: {str(last_exception)}")
 
+# --- 5. TÖMEGES TXT IMPORTÁLÁS ---
+@app.post("/api/words/import")
+async def import_words_from_txt(file: UploadFile = File(...), lang: str = "hu"):
+    """Beolvas egy .txt szószedetet, 25-ös csomagokban feldolgozza a Geminivel, és elmenti az SQLite adatbázisba."""
+    content = await file.read()
+    try:
+        text = content.decode("utf-8")
+    except UnicodeDecodeError:
+        text = content.decode("latin-1")
+
+    # Sorok tisztítása: üres sorok és Markdown fejlécek/elválasztók kiszűrése
+    raw_lines = [
+        line.strip().lstrip("*-• ")
+        for line in text.splitlines()
+        if line.strip() and not line.strip().startswith(("#", "---", "==="))
+    ]
+
+    if not raw_lines:
+        raise HTTPException(status_code=400, detail="A fájl nem tartalmaz feldolgozható szavakat.")
+
+    # Meglévő német szavak lekérése a duplikációk elkerüléséhez
+    conn = sqlite3.connect(DB_PATH)
+    cursor = conn.cursor()
+    cursor.execute("SELECT LOWER(german_word) FROM words")
+    existing_words = {row[0] for row in cursor.fetchall()}
+    conn.close()
+
+    target_lang = "English" if lang == "en" else "Hungarian"
+    candidate_models = ['gemini-3.5-flash-lite', 'gemini-3.8-flash']
+    batch_size = 25
+    imported_count = 0
+    skipped_count = 0
+
+    for i in range(0, len(raw_lines), batch_size):
+        batch = raw_lines[i:i + batch_size]
+        batch_text = "\n".join(batch)
+        print(f"Import batch feldolgozása ({i + 1}–{min(i + batch_size, len(raw_lines))} / {len(raw_lines)})...")
+
+        prompt = f"""
+        Process this list of German A2 vocabulary entries and return structured JSON matching the schema.
+        Write example sentence translations and grammar tips in {target_lang}.
+
+        Input lines:
+        {batch_text}
+
+        For each entry, strictly populate:
+        - german_word: Base German word or expression (without der/die/das article).
+        - word_type: "noun", "verb", "adjective", or "other".
+        - article: "der", "die", or "das" for nouns, otherwise "".
+        - plural: Plural ending/form for nouns (e.g. "-e", "-en", "-¨e"), otherwise "".
+        - conjugation_notes: For verbs 3rd person singular present, Präteritum, Perfekt + case/preposition, otherwise "".
+        - hungarian_translation: Accurate Hungarian translation.
+        - english_translation: Accurate English translation.
+        - example_sentences: 1-2 short, realistic Austrian/German A2 example sentences with {target_lang} translation in parentheses.
+        - grammar_explanation: Concise 1-sentence grammar tip in {target_lang}.
+        """
+
+        batch_result = None
+        for model_name in candidate_models:
+            for attempt in range(3):
+                try:
+                    response = await client.aio.models.generate_content(
+                        model=model_name,
+                        contents=prompt,
+                        config=types.GenerateContentConfig(
+                            response_mime_type="application/json",
+                            response_schema=RandomPracticeResponse,
+                            temperature=0.2,
+                        ),
+                    )
+                    if response.text:
+                        batch_result = json.loads(response.text)
+                        break
+                except Exception as e:
+                    if "503" in str(e) or "UNAVAILABLE" in str(e):
+                        await asyncio.sleep(1.5)
+                        continue
+                    break
+            if batch_result:
+                break
+
+        if not batch_result or "words" not in batch_result:
+            continue
+
+        conn = sqlite3.connect(DB_PATH)
+        cursor = conn.cursor()
+        for w in batch_result["words"]:
+            clean_german = w["german_word"].strip()
+            if clean_german.lower() in existing_words:
+                skipped_count += 1
+                continue
+
+            cursor.execute("""
+                INSERT INTO words (
+                    german_word, word_type, article, plural,
+                    conjugation_notes, hungarian_translation, english_translation,
+                    example_sentences, grammar_explanation
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """, (
+                clean_german,
+                w.get("word_type", "other"),
+                w.get("article", ""),
+                w.get("plural", ""),
+                w.get("conjugation_notes", ""),
+                w.get("hungarian_translation", ""),
+                w.get("english_translation", ""),
+                json.dumps(w.get("example_sentences", []), ensure_ascii=False),
+                w.get("grammar_explanation", "")
+            ))
+            existing_words.add(clean_german.lower())
+            imported_count += 1
+        conn.commit()
+        conn.close()
+
+    return {
+        "status": "completed",
+        "imported": imported_count,
+        "skipped": skipped_count
+    }
 
 # --- STATIKUS FÁJLOK KISZOLGÁLÁSA ---
 app.mount("/static", StaticFiles(directory="static"), name="static")

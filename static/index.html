@@ -523,6 +523,9 @@
                 badgeOk: "HELYES MONDAT ✓",
                 badgeErr: "HIBA A MONDATBAN ✗",
                 savedAlert: "Sikeresen elmentve!",
+                lblImportTitle: "📥 Szószedet importálása (.txt)",
+                importBtn: "Import",
+                importingMsg: "Feldolgozás folyamatban (25-ös csomagokban, ez ~30-40 mp lehet)...",
                 topics: [
                     { val: "Általános mindennapi A2 szókincs (Ausztria)", label: "Vegyes A2 (Mindennapok)" },
                     { val: "Munka, álláskeresés, önéletrajz és AMS", label: "Munka & AMS" },
@@ -567,6 +570,9 @@
                 badgeOk: "CORRECT SENTENCE ✓",
                 badgeErr: "GRAMMAR ERROR ✗",
                 savedAlert: "Saved successfully!",
+                lblImportTitle: "📥 Import Vocabulary (.txt)",
+                importBtn: "Import",
+                importingMsg: "Processing in batches of 25 (this may take ~30-40 sec)...",
                 topics: [
                     { val: "General everyday A2 vocabulary (Austria)", label: "General A2 (Everyday)" },
                     { val: "Work, job hunting, CV and AMS", label: "Work & Job Hunting" },
@@ -614,6 +620,9 @@
             document.getElementById('lblCorrected').innerText = t.lblCorrected;
             document.getElementById('lblGrammarTags').innerText = t.lblGrammarTags;
             document.getElementById('lblGrammarExpl').innerText = t.lblGrammarExpl;
+
+            document.getElementById('lblImportTitle').innerText = t.lblImportTitle;
+            document.getElementById('importBtn').innerText = t.importBtn;
 
             // Témakör dropdown frissítése
             const topicSelect = document.getElementById('topicSelect');
@@ -711,6 +720,42 @@
                 alert(i18n[currentUiLang].savedAlert);
             } catch (err) {
                 alert(err.message);
+            }
+        }
+
+        async function importTxtFile() {
+            const fileInput = document.getElementById('txtFileInput');
+            if (!fileInput.files || fileInput.files.length === 0) {
+                alert(currentUiLang === 'en' ? "Please select a .txt file first!" : "Előbb válassz ki egy .txt fájlt!");
+                return;
+            }
+
+            const statusEl = document.getElementById('importStatus');
+            const btn = document.getElementById('importBtn');
+            statusEl.style.display = 'block';
+            statusEl.innerText = i18n[currentUiLang].importingMsg;
+            btn.disabled = true;
+
+            const formData = new FormData();
+            formData.append('file', fileInput.files[0]);
+
+            try {
+                const res = await fetch(`/api/words/import?lang=${currentUiLang}`, {
+                    method: 'POST',
+                    body: formData
+                });
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.detail || "Import error");
+
+                statusEl.innerText = currentUiLang === 'en'
+                    ? `Done! Imported: ${data.imported} new words (skipped duplicates: ${data.skipped}).`
+                    : `Kész! Importálva: ${data.imported} új szó (kihagyott duplikáció: ${data.skipped}).`;
+                fileInput.value = '';
+                await loadHistory();
+            } catch (err) {
+                statusEl.innerText = "Error: " + err.message;
+            } finally {
+                btn.disabled = false;
             }
         }
 
