@@ -235,8 +235,8 @@
             color: var(--text-muted);
             text-transform: uppercase;
             letter-spacing: 0.5px;
-            margin-top: 14px;
-            margin-bottom: 6px;
+            margin-top: 16px;
+            margin-bottom: 8px;
         }
 
         .detail-text {
@@ -254,12 +254,12 @@
 
         ul.examples li {
             background: rgba(255, 255, 255, 0.03);
-            padding: 8px 12px;
+            padding: 10px 12px;
             border-radius: 8px;
-            margin-bottom: 6px;
+            margin-bottom: 8px;
             font-size: 0.9rem;
             border-left: 3px solid var(--accent-color);
-            line-height: 1.4;
+            line-height: 1.45;
         }
 
         .btn-save {
@@ -371,7 +371,7 @@
             display: block;
             font-size: 0.8rem;
             color: var(--text-muted);
-            margin-top: 3px;
+            margin-top: 4px;
         }
 
         .email-box-preview {
@@ -522,54 +522,63 @@
 
     <!-- ================= 4. E-MAIL ÍRÁS & VIZSGAGYAKORLÓ FÜL ================= -->
     <div id="emailTab" class="tab-content">
-        <!-- AI E-Mail Feladat Generáló -->
-        <div class="search-box">
-            <select id="emailTypeSelect"></select>
-            <button id="genEmailTopicBtn" class="btn-primary" onclick="fetchEmailTopic()">Új téma 🎲</button>
+        <!-- Belső almenü: Vizsgagyakorló vs. Fordulatok & Sablonok -->
+        <div class="mode-switch">
+            <button id="emailModePracticeBtn" class="mode-btn active" onclick="setEmailMode('practice')">✍️ Vizsgagyakorló</button>
+            <button id="emailModePhrasesBtn" class="mode-btn" onclick="setEmailMode('phrases')">📚 Fordulatok & Sablonok</button>
         </div>
 
-        <div id="emailTopicLoading" class="loading">E-mail vizsgafeladat generálása...</div>
-
-        <div id="emailTaskCard" class="card" style="display: none;">
-            <div class="card-header">
-                <span id="lblEmailTaskTitle" class="word-title">✍️ Írásbeli feladat (A2)</span>
-                <span class="badge" id="emailRecipientBadge"></span>
+        <!-- ALFÜL A: VIZSGAGYAKORLÓ -->
+        <div id="emailPracticeSection">
+            <div class="search-box">
+                <select id="emailTypeSelect"></select>
+                <button id="genEmailTopicBtn" class="btn-primary" onclick="fetchEmailTopic()">Új téma 🎲</button>
             </div>
-            <div class="detail-text" id="emailScenarioText" style="margin-bottom: 12px;"></div>
-            <div id="lblEmailPoints" class="section-title">Kötelező pontok (Leitpunkte)</div>
-            <ul class="examples" id="emailPointsList" style="margin-bottom: 14px;"></ul>
 
-            <textarea id="userEmailInput" placeholder="Írd ide a német e-mailedet (megszólítás, 3-4 pont, elköszönés)..."></textarea>
-            <button id="checkEmailBtn" class="btn-primary" style="width: 100%;" onclick="checkUserEmail()">E-mail ellenőrzése ✅</button>
+            <div id="emailTopicLoading" class="loading">E-mail vizsgafeladat generálása...</div>
+
+            <div id="emailTaskCard" class="card" style="display: none;">
+                <div class="card-header">
+                    <span id="lblEmailTaskTitle" class="word-title">✍️ Írásbeli feladat (A2)</span>
+                    <span class="badge" id="emailRecipientBadge"></span>
+                </div>
+                <div class="detail-text" id="emailScenarioText" style="margin-bottom: 12px;"></div>
+                <div id="lblEmailPoints" class="section-title">Kötelező pontok (Leitpunkte)</div>
+                <ul class="examples" id="emailPointsList" style="margin-bottom: 14px;"></ul>
+
+                <textarea id="userEmailInput" placeholder="Írd ide a német e-mailedet (megszólítás, 3-4 pont, elköszönés)..."></textarea>
+                <button id="checkEmailBtn" class="btn-primary" style="width: 100%;" onclick="checkUserEmail()">E-mail ellenőrzése ✅</button>
+            </div>
+
+            <div id="emailCheckLoading" class="loading">E-mail kiértékelése folyamatban...</div>
+
+            <div id="emailResultCard" class="card" style="display: none;">
+                <div class="card-header">
+                    <span id="lblEmailEvalTitle" class="word-title">📊 Értékelés & Javítás</span>
+                </div>
+
+                <div id="lblPointsCheck" class="section-title">Tartalmi pontok teljesítése</div>
+                <ul class="examples" id="resEmailPoints"></ul>
+
+                <div id="lblCorrectedEmail" class="section-title">Javított verziód</div>
+                <div class="email-box-preview" id="resCorrectedEmail" style="color: #10b981;"></div>
+
+                <div id="lblEmailFeedback" class="section-title">Részletes visszajelzés</div>
+                <div class="detail-text" id="resEmailFeedback"></div>
+
+                <div id="lblSampleEmail" class="section-title">Mintamegoldás (A2)</div>
+                <div class="email-box-preview" id="resSampleEmail" style="color: #a5b4fc;"></div>
+            </div>
         </div>
 
-        <div id="emailCheckLoading" class="loading">E-mail kiértékelése folyamatban...</div>
-
-        <!-- AI Értékelés eredménye -->
-        <div id="emailResultCard" class="card" style="display: none;">
-            <div class="card-header">
-                <span id="lblEmailEvalTitle" class="word-title">📊 Értékelés & Javítás</span>
+        <!-- ALFÜL B: FORDULATOK & SABLONOK -->
+        <div id="emailPhrasesSection" style="display: none;">
+            <div class="card">
+                <div class="card-header">
+                    <span id="lblEmailPhrasesTitle" class="word-title">📚 Klasszikus & Órai E-Mail Fordulatok</span>
+                </div>
+                <div id="emailPhrasesContainer"></div>
             </div>
-
-            <div id="lblPointsCheck" class="section-title">Tartalmi pontok teljesítése</div>
-            <ul class="examples" id="resEmailPoints"></ul>
-
-            <div id="lblCorrectedEmail" class="section-title">Javított verziód</div>
-            <div class="email-box-preview" id="resCorrectedEmail" style="color: #10b981;"></div>
-
-            <div id="lblEmailFeedback" class="section-title">Részletes visszajelzés</div>
-            <div class="detail-text" id="resEmailFeedback"></div>
-
-            <div id="lblSampleEmail" class="section-title">Mintamegoldás (A2)</div>
-            <div class="email-box-preview" id="resSampleEmail" style="color: #a5b4fc;"></div>
-        </div>
-
-        <!-- Kigyűjtött órai e-mail fordulatok -->
-        <div class="card">
-            <div class="card-header">
-                <span id="lblEmailPhrasesTitle" class="word-title">📚 Órai e-mail fordulatok</span>
-            </div>
-            <div id="emailPhrasesContainer"></div>
         </div>
     </div>
 
@@ -585,35 +594,68 @@
 
         const emailPhrasesData = [
             {
-                catHu: "1. Megszólítás & Bevezetés",
-                catEn: "1. Greeting & Opening",
+                catHu: "1. Baráti megszólítás & Bevezetés (Informell - Du)",
+                catEn: "1. Informal Greeting & Opening (Du)",
                 items: [
-                    { de: "Liebe Sophie, / Hallo liebe Sophie!", hu: "Kedves Sophie! / Szia kedves Sophie!", en: "Dear Sophie, / Hello dear Sophie!" },
+                    { de: "Liebe Sophie, / Lieber Lukas, / Hallo liebe Sophie!", hu: "Kedves Sophie! / Kedves Lukas! / Szia kedves Sophie!", en: "Dear Sophie, / Dear Lukas, / Hello dear Sophie!" },
                     { de: "Vielen Dank für deine E-Mail. / Danke dir für deine letzte schöne E-Mail.", hu: "Köszönöm szépen az e-mailedet.", en: "Thank you very much for your email." },
                     { de: "Lange nichts von dir gehört. / Wir haben uns lange nicht gesehen.", hu: "Rég hallottam felőled. / Rég nem láttuk egymást.", en: "Haven't heard from you in a long time." },
-                    { de: "Wie geht's dir? Ist alles gut bei dir?", hu: "Hogy vagy? Minden rendben van nálad?", en: "How are you? Is everything good with you?" },
-                    { de: "Deine E-Mail hat mich erinnert an die Zeit unserer Kindheit.", hu: "Az e-mailed emlékeztetett a gyerekkorunkra.", en: "Your email reminded me of our childhood." }
+                    { de: "Wie geht es dir? / Wie geht's dir? Ist alles gut bei dir?", hu: "Hogy vagy? Minden rendben van nálad?", en: "How are you? Is everything good with you?" },
+                    { de: "Es tut mir leid, dass ich erst jetzt schreibe, aber ich hatte viel zu tun.", hu: "Sajnálom, hogy csak most írok, de sok dolgom volt.", en: "I'm sorry I'm only writing now, but I had a lot to do." }
                 ]
             },
             {
-                catHu: "2. Gyerekkori álom & Jelenlegi tervek (Bence példái is)",
-                catEn: "2. Childhood Dream & Current Plans",
+                catHu: "2. Hivatalos megszólítás & Ügyintézés (Formell - Sie)",
+                catEn: "2. Formal Greeting & Purpose (Sie)",
+                items: [
+                    { de: "Sehr geehrte Damen und Herren, / Sehr geehrter Herr Müller, / Sehr geehrte Frau Weber,", hu: "Tisztelt Hölgyeim és Uraim! / Tisztelt Müller Úr! / Tisztelt Weber Asszony!", en: "Dear Sir or Madam, / Dear Mr. Müller, / Dear Ms. Weber," },
+                    { de: "Ich schreibe Ihnen, weil ich mehr Informationen bekommen möchte.", hu: "Azért írok Önöknek, mert több információt szeretnék kapni.", en: "I am writing to you because I would like to receive more information." },
+                    { de: "Ich hatte eine Operation, deshalb hat mir mein Arzt das Fitnessstudio empfohlen.", hu: "Műtétem volt, ezért az orvosom ajánlotta a fitnesztermet.", en: "I had an operation, which is why my doctor recommended the gym to me." },
+                    { de: "Ich interessiere mich für Ihren Deutschkurs / Ihre Wohnung.", hu: "Érdeklődöm a némettanfolyamuk / a lakásuk iránt.", en: "I am interested in your German course / your apartment." },
+                    { de: "Ich habe eine Frage zu meiner Buchung / meiner Rechnung.", hu: "Kérdésem van a foglalásommal / a számlámmal kapcsolatban.", en: "I have a question regarding my booking / my invoice." }
+                ]
+            },
+            {
+                catHu: "3. Információkérés & Udvarias kérdések (Mellékmondatokkal)",
+                catEn: "3. Asking for Info & Polite Questions",
+                items: [
+                    { de: "Könnten Sie mir bitte sagen, wie viel ein Monat kostet?", hu: "Meg tudnák mondani kérem, mennyibe kerül egy hónap?", en: "Could you please tell me how much one month costs?" },
+                    { de: "Deshalb möchte ich gerne wissen, welche Öffnungszeiten Sie haben.", hu: "Ezért szeretném tudni, milyen nyitvatartási idejük van.", en: "Therefore, I would like to know what your opening hours are." },
+                    { de: "Ich möchte noch fragen, ob eine Probestunde möglich ist.", hu: "Még azt szeretném megkérdezni, hogy lehetséges-e egy próbaóra.", en: "I would also like to ask whether a trial session is possible." },
+                    { de: "Könnten Sie mir bitte mitteilen, wann der Kurs beginnt?", hu: "Tudnák kérem közölni velem, mikor kezdődik a tanfolyam?", en: "Could you please let me know when the course starts?" },
+                    { de: "Wann könnte ich die Wohnung besichtigen?", hu: "Mikor tekinthetném meg a lakást?", en: "When could I view the apartment?" }
+                ]
+            },
+            {
+                catHu: "4. Lemondás, Kimentés & Időpont-módosítás (Vizsgaklasszikusok)",
+                catEn: "4. Canceling, Apologizing & Rescheduling",
+                items: [
+                    { de: "Leider kann ich am Freitag nicht kommen, weil ich krank geworden bin.", hu: "Sajnos pénteken nem tudok jönni, mert megbetegedtem.", en: "Unfortunately, I cannot come on Friday because I got sick." },
+                    { de: "Ich muss meinen Termin leider absagen / verschieben.", hu: "Sajnos le kell mondanom / el kell halasztanom az időpontomat.", en: "Unfortunately, I have to cancel / reschedule my appointment." },
+                    { de: "Ich habe für den 23. Oktober ein Zimmer gebucht, aber ich muss die Buchung stornieren.", hu: "Október 23-ra foglaltam egy szobát, de le kell mondanom a foglalást.", en: "I booked a room for October 23, but I have to cancel the booking." },
+                    { de: "Wie viel kostet die Stornierung?", hu: "Mennyibe kerül a lemondás (sztornózás)?", en: "How much does the cancellation cost?" },
+                    { de: "Wäre es möglich, einen neuen Termin zu vereinbaren?", hu: "Lehetséges lenne egy új időpontot egyeztetni?", en: "Would it be possible to arrange a new appointment?" }
+                ]
+            },
+            {
+                catHu: "5. Gyerekkori álom & Tanulmányok (Órai példák)",
+                catEn: "5. Childhood Dream & Studies (Class Examples)",
                 items: [
                     { de: "Als Kind hatte ich den Traum, dass ich ein Pilot werde.", hu: "Gyerekként az volt az álmom, hogy pilóta leszek.", en: "As a child, I had the dream of becoming a pilot." },
                     { de: "Heute möchte ich als Software Developer arbeiten. Deswegen mache ich ein Masterstudium.", hu: "Ma szoftverfejlesztőként szeretnék dolgozni. Ezért csinálok mesterképzést.", en: "Today I want to work as a software developer. That's why I'm doing a Master's degree." },
                     { de: "Ich habe schon meinen Bachelor abgeschlossen.", hu: "Már befejeztem az alapképzésemet.", en: "I have already completed my Bachelor's degree." },
-                    { de: "Obwohl ich viele Stunden gelernt habe, habe ich die Prüfung nicht geschafft.", hu: "Bár sok órát tanultam, nem sikerült a vizsga.", en: "Although I studied for many hours, I didn't pass the exam." },
-                    { de: "Es freut mich, dass du heute wirklich eine Polizistin bist, und ich wünsche dir viel Erfolg in der Zukunft!", hu: "Örülök, hogy ma tényleg rendőrnő vagy, és sok sikert kívánok a jövőben!", en: "I'm glad you are really a police officer today, and I wish you much success in the future!" }
+                    { de: "Obwohl ich viele Stunden gelernt habe, habe ich die Prüfung nicht geschafft.", hu: "Bár sok órát tanultam, nem sikerült a vizsga.", en: "Although I studied for many hours, I didn't pass the exam." }
                 ]
             },
             {
-                catHu: "3. Találkozó szervezése & Elköszönés",
-                catEn: "3. Arranging a Meeting & Sign-off",
+                catHu: "6. Találkozó szervezése & Elköszönések",
+                catEn: "6. Arranging a Meeting & Sign-offs",
                 items: [
-                    { de: "Hast du Zeit für ein Treffen auf einen Kaffee?", hu: "Van időd egy kávézós találkozóra?", en: "Do you have time to meet for a coffee?" },
                     { de: "Hast du am Samstag Zeit? Gehen wir schwimmen? Und dann können wir einen Kebap essen, oder? Was meinst du?", hu: "Érsz rá szombaton? Elmegyünk úszni? És utána ehetünk egy kebabot, nem? Mit gondolsz?", en: "Are you free on Saturday? Shall we go swimming? And then we can eat a kebab, right? What do you think?" },
-                    { de: "Wenn du am Wochenende Zeit hast, können wir ins Restaurant gehen. Ich lade dich ein.", hu: "Ha van időd a hétvégén, elmehetünk étterembe. Meghívlak.", en: "If you have time on the weekend, we can go to a restaurant. My treat." },
-                    { de: "Liebe Grüße, [Vorname] / Mit freundlichen Grüßen (formell)", hu: "Üdvözlettel, [Keresztnév] / Tisztelettel (hivatalos)", en: "Best regards, [First name] / Yours sincerely (formal)" }
+                    { de: "Ich freue mich auf deine Antwort! / Bis bald!", hu: "Örömmel várom a válaszodat! / Hamarosan találkozunk!", en: "I look forward to your reply! / See you soon!" },
+                    { de: "Liebe Grüße, [Vorname] / Viele Grüße, [Vorname]", hu: "Üdvözlettel, [Keresztnév] (baráti)", en: "Best regards, [First name] (informal)" },
+                    { de: "Vielen Dank im Voraus für Ihre Hilfe und Ihre Antwort.", hu: "Előre is köszönöm a segítségüket és a válaszukat.", en: "Thank you in advance for your help and reply." },
+                    { de: "Mit freundlichen Grüßen, [Vorname Nachname]", hu: "Tisztelettel / Üdvözlettel, [Teljes név] (hivatalos)", en: "Yours sincerely, [Full name] (formal)" }
                 ]
             }
         ];
@@ -659,6 +701,8 @@
                 badgeOk: "HELYES MONDAT ✓",
                 badgeErr: "HIBA A MONDATBAN ✗",
                 savedAlert: "Sikeresen elmentve!",
+                emailModePractice: "✍️ Vizsgagyakorló",
+                emailModePhrases: "📚 Fordulatok & Sablonok",
                 genEmailTopicBtn: "Új téma 🎲",
                 emailTopicLoading: "E-mail vizsgafeladat generálása...",
                 lblEmailTaskTitle: "✍️ Írásbeli feladat (A2)",
@@ -671,7 +715,7 @@
                 lblCorrectedEmail: "Javított verziód",
                 lblEmailFeedback: "Részletes visszajelzés",
                 lblSampleEmail: "Mintamegoldás (A2)",
-                lblEmailPhrasesTitle: "📚 Órai e-mail fordulatok",
+                lblEmailPhrasesTitle: "📚 Klasszikus & Órai E-Mail Fordulatok",
                 emailTypes: [
                     { val: "mixed", label: "Vegyes A2 vizsgatéma (Du / Sie)" },
                     { val: "informal", label: "Baráti e-mail (Du - meghívás, tervek)" },
@@ -725,6 +769,8 @@
                 badgeOk: "CORRECT SENTENCE ✓",
                 badgeErr: "GRAMMAR ERROR ✗",
                 savedAlert: "Saved successfully!",
+                emailModePractice: "✍️ Exam Simulator",
+                emailModePhrases: "📚 Phrases & Templates",
                 genEmailTopicBtn: "New Topic 🎲",
                 emailTopicLoading: "Generating A2 email exam task...",
                 lblEmailTaskTitle: "✍️ Writing Task (A2)",
@@ -737,7 +783,7 @@
                 lblCorrectedEmail: "Your Corrected Version",
                 lblEmailFeedback: "Detailed Feedback",
                 lblSampleEmail: "Model Answer (A2)",
-                lblEmailPhrasesTitle: "📚 Class Email Phrases",
+                lblEmailPhrasesTitle: "📚 Classic & Class Email Phrases",
                 emailTypes: [
                     { val: "mixed", label: "Mixed A2 Exam Topic (Du / Sie)" },
                     { val: "informal", label: "Informal Email (Du - friend, plans)" },
@@ -794,6 +840,8 @@
             document.getElementById('lblGrammarTags').innerText = t.lblGrammarTags;
             document.getElementById('lblGrammarExpl').innerText = t.lblGrammarExpl;
 
+            document.getElementById('emailModePracticeBtn').innerText = t.emailModePractice;
+            document.getElementById('emailModePhrasesBtn').innerText = t.emailModePhrases;
             document.getElementById('genEmailTopicBtn').innerText = t.genEmailTopicBtn;
             document.getElementById('emailTopicLoading').innerText = t.emailTopicLoading;
             document.getElementById('lblEmailTaskTitle').innerText = t.lblEmailTaskTitle;
@@ -844,6 +892,13 @@
 
             if (tabId === 'gyakorloTab') initPractice();
             if (tabId === 'emailTab' && !currentEmailTask) fetchEmailTopic();
+        }
+
+        function setEmailMode(mode) {
+            document.getElementById('emailModePracticeBtn').classList.toggle('active', mode === 'practice');
+            document.getElementById('emailModePhrasesBtn').classList.toggle('active', mode === 'phrases');
+            document.getElementById('emailPracticeSection').style.display = mode === 'practice' ? 'block' : 'none';
+            document.getElementById('emailPhrasesSection').style.display = mode === 'phrases' ? 'block' : 'none';
         }
 
         async function analyzeWord() {
@@ -1179,7 +1234,6 @@
             }
         }
 
-        /* --- E-MAIL VIZSGAGYAKORLÓ LOGIKA --- */
         function renderEmailPhrases() {
             const container = document.getElementById('emailPhrasesContainer');
             container.innerHTML = '';
