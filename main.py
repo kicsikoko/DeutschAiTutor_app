@@ -407,6 +407,129 @@ async def import_words_from_txt(file: UploadFile = File(...), lang: str = "hu"):
         "skipped": skipped_count
     }
 
+# --- E-MAIL GYAKORLÓ SÉMÁK ---
+class EmailTopicRequest(BaseModel):
+    email_type: Optional[str] = "mixed"  # "informal", "formal", "mixed"
+    lang: Optional[str] = "hu"
+
+class EmailTopicResponse(BaseModel):
+    recipient_type: str
+    scenario: str
+    points: List[str]
+
+class EmailCheckRequest(BaseModel):
+    scenario: str
+    points: List[str]
+    user_email: str
+    lang: Optional[str] = "hu"
+
+class EmailCheckResponse(BaseModel):
+    points_covered: List[str]
+    corrected_email: str
+    feedback: str
+    sample_solution: str
+
+
+# --- 6. E-MAIL TÉMA GENERÁLÁSA (A2 VIZSGAFORMÁTUM) ---
+@app.post("/api/email/topic", response_model=EmailTopicResponse)
+async def generate_email_topic(req: EmailTopicRequest):
+    target_lang = "English" if req.lang == "en" else "Hungarian"
+    style_hint = {
+        "informal": "informal email to a friend (e.g., invitation, weekend plans, childhood dream vs. current job/studies, apologizing for being late)",
+        "formal": "formal/semi-formal email in Austria (e.g., canceling a hotel/course, doctor appointment, apartment viewing, AMS/employer inquiry)",
+        "mixed": "either an informal email to a friend or a formal everyday email in Austria"
+    }.get(req.email_type or "mixed", "everyday A2 email")
+
+    prompt = f"""
+    Create a realistic ÖIF / Goethe A2 German exam writing task ({style_hint}).
+    Write the scenario and the 3-4 bullet points in German (just like on a real A2 exam), and add a short {target_lang} translation in parentheses for each point so the learner understands every requirement clearly.
+
+    Return strict JSON:
+    - recipient_type: "Informell (Du)" or "Formell (Sie)"
+    - scenario: 2-3 clear sentences in German describing who is writing to whom and why (with {target_lang} translation below or in parentheses).
+    - points: List of 3 to 4 mandatory bullet points (Leitpunkte) in German + {target_lang} translation in parentheses.
+    """
+
+    candidate_models = ['gemini-3.5-flash-lite', 'gemini-3.8-flash']
+    last_exception = None
+
+    for model_name in candidate_models:
+        for attempt in range(3):
+            try:
+                response = await client.aio.models.generate_content(
+                    model=model_name,
+                    contents=prompt,
+                    config=types.GenerateContentConfig(
+                        response_mime_type="application/json",
+                        response_schema=EmailTopicResponse,
+                        temperature=0.85,
+                    ),
+                )
+                if response.text:
+                    return json.loads(response.text)
+            except Exception as e:
+                last_exception = e
+                if "503" in str(e) or "UNAVAILABLE" in str(e):
+                    await asyncio.sleep(1.5)
+                    continue
+                break
+
+    raise HTTPException(status_code=500, detail=f"Gemini API Error: {str(last_exception)}")
+
+
+# --- 7. E-MAIL ELLENŐRZÉS ÉS ÉRTÉKELÉS ---
+@app.post("/api/email/check", response_model=EmailCheckResponse)
+async def check_user_email(req: EmailCheckRequest):
+    if not req.user_email.strip():
+        raise HTTPException(status_code=400, detail="Üres e-mail szöveg!")
+
+    target_lang = "English" if req.lang == "en" else "Hungarian"
+    points_str = "\n".join([f"- {p}" for p in req.points])
+
+    prompt = f"""
+    You are an encouraging, precise German A2 exam tutor in Austria.
+    Evaluate the student's German email based on this task:
+
+    Scenario: {req.scenario}
+    Required points:
+    {points_str}
+
+    Student's email:
+    "{req.user_email}"
+
+    Return strict JSON:
+    - points_covered: For each required point, return a short status string starting with "✅" (if covered) or "❌" (if missing/unclear) followed by the point name in {target_lang}.
+    - corrected_email: The student's full email corrected into natural, grammatically accurate A2 German (keeping their original ideas and tone, fixing greeting/sign-off register Du vs. Sie if needed).
+    - feedback: Detailed, supportive explanation in {target_lang} pointing out grammar errors (word order, cases, verb forms, Du/Sie consistency) and praising what they did well.
+    - sample_solution: A clean, natural A2 model answer (50-70 words) covering all points.
+    """
+
+    candidate_models = ['gemini-3.5-flash-lite', 'gemini-3.8-flash']
+    last_exception = None
+
+    for model_name in candidate_models:
+        for attempt in range(3):
+            try:
+                response = await client.aio.models.generate_content(
+                    model=model_name,
+                    contents=prompt,
+                    config=types.GenerateContentConfig(
+                        response_mime_type="application/json",
+                        response_schema=EmailCheckResponse,
+                        temperature=0.2,
+                    ),
+                )
+                if response.text:
+                    return json.loads(response.text)
+            except Exception as e:
+                last_exception = e
+                if "503" in str(e) or "UNAVAILABLE" in str(e):
+                    await asyncio.sleep(1.5)
+                    continue
+                break
+
+    raise HTTPException(status_code=500, detail=f"Gemini API Error: {str(last_exception)}")
+
 # --- STATIKUS FÁJLOK KISZOLGÁLÁSA ---
 app.mount("/static", StaticFiles(directory="static"), name="static")
 

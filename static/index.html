@@ -29,7 +29,7 @@
             background-color: var(--bg-color);
             color: var(--text-main);
             padding: 16px;
-            max-width: 600px;
+            max-width: 640px;
             margin: 0 auto;
             min-height: 100vh;
         }
@@ -58,7 +58,6 @@
             margin-top: 2px;
         }
 
-        /* NYELVVÁLASZTÓ PILL */
         .lang-switch {
             display: flex;
             background-color: var(--card-bg);
@@ -87,25 +86,26 @@
 
         .nav-tabs {
             display: flex;
-            gap: 6px;
+            gap: 4px;
             margin-bottom: 20px;
             background-color: var(--card-bg);
-            padding: 6px;
+            padding: 5px;
             border-radius: 12px;
             border: 1px solid var(--border-color);
         }
 
         .tab-btn {
             flex: 1;
-            padding: 10px 6px;
+            padding: 10px 4px;
             border: none;
             background: transparent;
             color: var(--text-muted);
             font-weight: 600;
-            font-size: 0.85rem;
+            font-size: 0.8rem;
             border-radius: 8px;
             cursor: pointer;
             transition: all 0.2s ease;
+            white-space: nowrap;
         }
 
         .tab-btn.active {
@@ -127,7 +127,7 @@
             margin-bottom: 20px;
         }
 
-        input[type="text"], select {
+        input[type="text"], select, textarea {
             flex: 1;
             padding: 14px 16px;
             border-radius: 12px;
@@ -138,7 +138,15 @@
             outline: none;
         }
 
-        input[type="text"]:focus, select:focus {
+        textarea {
+            width: 100%;
+            min-height: 150px;
+            resize: vertical;
+            line-height: 1.5;
+            margin-bottom: 12px;
+        }
+
+        input[type="text"]:focus, select:focus, textarea:focus {
             border-color: var(--accent-color);
         }
 
@@ -159,6 +167,11 @@
             background-color: var(--accent-hover);
         }
 
+        button.btn-primary:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
         .card {
             background-color: var(--card-bg);
             border-radius: 16px;
@@ -174,10 +187,11 @@
             border-bottom: 1px solid var(--border-color);
             padding-bottom: 12px;
             margin-bottom: 12px;
+            gap: 8px;
         }
 
         .word-title {
-            font-size: 1.4rem;
+            font-size: 1.25rem;
             font-weight: 700;
         }
 
@@ -188,12 +202,12 @@
             font-size: 0.75rem;
             font-weight: 600;
             text-transform: uppercase;
+            white-space: nowrap;
         }
 
         .badge-success { background-color: var(--success-color); }
         .badge-error { background-color: var(--error-color); }
 
-        /* KÉTNYELVŰ FORDÍTÁS BLOKK (VERBFORMEN STÍLUS) */
         .dual-translations {
             display: flex;
             flex-direction: column;
@@ -221,14 +235,15 @@
             color: var(--text-muted);
             text-transform: uppercase;
             letter-spacing: 0.5px;
-            margin-top: 12px;
-            margin-bottom: 4px;
+            margin-top: 14px;
+            margin-bottom: 6px;
         }
 
         .detail-text {
             font-size: 0.95rem;
             color: var(--text-main);
-            line-height: 1.4;
+            line-height: 1.5;
+            white-space: pre-line;
         }
 
         ul.examples {
@@ -244,6 +259,7 @@
             margin-bottom: 6px;
             font-size: 0.9rem;
             border-left: 3px solid var(--accent-color);
+            line-height: 1.4;
         }
 
         .btn-save {
@@ -282,7 +298,6 @@
             display: none;
         }
 
-        /* GYAKORLÓ STÍLUSOK */
         .mode-switch {
             display: flex;
             gap: 8px;
@@ -351,6 +366,23 @@
             font-size: 0.8rem;
             font-weight: 500;
         }
+
+        .phrase-sub {
+            display: block;
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            margin-top: 3px;
+        }
+
+        .email-box-preview {
+            background: rgba(15, 23, 42, 0.6);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            padding: 12px;
+            font-size: 0.92rem;
+            line-height: 1.5;
+            white-space: pre-line;
+        }
     </style>
 </head>
 <body>
@@ -370,6 +402,7 @@
         <button id="tabDictBtn" class="tab-btn active" onclick="switchTab('szotarTab', this)">📘 Szótár</button>
         <button id="tabPracBtn" class="tab-btn" onclick="switchTab('gyakorloTab', this)">🏋️ Gyakorló</button>
         <button id="tabGramBtn" class="tab-btn" onclick="switchTab('nyelvtanTab', this)">📙 Nyelvtan</button>
+        <button id="tabEmailBtn" class="tab-btn" onclick="switchTab('emailTab', this)">✉️ E-Mail</button>
     </div>
 
     <!-- ================= 1. SZÓTÁR FÜL ================= -->
@@ -404,6 +437,16 @@
             <div class="detail-text" id="resExplanation"></div>
 
             <button id="saveWordBtn" class="btn-save" onclick="saveCurrentWord()">Mentés a szótáramba</button>
+        </div>
+
+        <!-- TÖMEGES TXT IMPORT -->
+        <div class="card" style="padding: 16px; margin-bottom: 20px;">
+            <div id="lblImportTitle" class="section-title" style="margin-top: 0; margin-bottom: 10px;">📥 Szószedet importálása (.txt)</div>
+            <div style="display: flex; gap: 8px; align-items: center;">
+                <input type="file" id="txtFileInput" accept=".txt" style="flex: 1; font-size: 0.85rem; color: var(--text-muted); background: var(--bg-color); padding: 10px; border-radius: 10px; border: 1px solid var(--border-color);">
+                <button id="importBtn" class="btn-primary" style="padding: 11px 16px;" onclick="importTxtFile()">Import</button>
+            </div>
+            <div id="importStatus" style="font-size: 0.85rem; color: #38bdf8; margin-top: 8px; display: none;"></div>
         </div>
 
         <div class="history-section">
@@ -477,6 +520,59 @@
         </div>
     </div>
 
+    <!-- ================= 4. E-MAIL ÍRÁS & VIZSGAGYAKORLÓ FÜL ================= -->
+    <div id="emailTab" class="tab-content">
+        <!-- AI E-Mail Feladat Generáló -->
+        <div class="search-box">
+            <select id="emailTypeSelect"></select>
+            <button id="genEmailTopicBtn" class="btn-primary" onclick="fetchEmailTopic()">Új téma 🎲</button>
+        </div>
+
+        <div id="emailTopicLoading" class="loading">E-mail vizsgafeladat generálása...</div>
+
+        <div id="emailTaskCard" class="card" style="display: none;">
+            <div class="card-header">
+                <span id="lblEmailTaskTitle" class="word-title">✍️ Írásbeli feladat (A2)</span>
+                <span class="badge" id="emailRecipientBadge"></span>
+            </div>
+            <div class="detail-text" id="emailScenarioText" style="margin-bottom: 12px;"></div>
+            <div id="lblEmailPoints" class="section-title">Kötelező pontok (Leitpunkte)</div>
+            <ul class="examples" id="emailPointsList" style="margin-bottom: 14px;"></ul>
+
+            <textarea id="userEmailInput" placeholder="Írd ide a német e-mailedet (megszólítás, 3-4 pont, elköszönés)..."></textarea>
+            <button id="checkEmailBtn" class="btn-primary" style="width: 100%;" onclick="checkUserEmail()">E-mail ellenőrzése ✅</button>
+        </div>
+
+        <div id="emailCheckLoading" class="loading">E-mail kiértékelése folyamatban...</div>
+
+        <!-- AI Értékelés eredménye -->
+        <div id="emailResultCard" class="card" style="display: none;">
+            <div class="card-header">
+                <span id="lblEmailEvalTitle" class="word-title">📊 Értékelés & Javítás</span>
+            </div>
+
+            <div id="lblPointsCheck" class="section-title">Tartalmi pontok teljesítése</div>
+            <ul class="examples" id="resEmailPoints"></ul>
+
+            <div id="lblCorrectedEmail" class="section-title">Javított verziód</div>
+            <div class="email-box-preview" id="resCorrectedEmail" style="color: #10b981;"></div>
+
+            <div id="lblEmailFeedback" class="section-title">Részletes visszajelzés</div>
+            <div class="detail-text" id="resEmailFeedback"></div>
+
+            <div id="lblSampleEmail" class="section-title">Mintamegoldás (A2)</div>
+            <div class="email-box-preview" id="resSampleEmail" style="color: #a5b4fc;"></div>
+        </div>
+
+        <!-- Kigyűjtött órai e-mail fordulatok -->
+        <div class="card">
+            <div class="card-header">
+                <span id="lblEmailPhrasesTitle" class="word-title">📚 Órai e-mail fordulatok</span>
+            </div>
+            <div id="emailPhrasesContainer"></div>
+        </div>
+    </div>
+
     <script>
         let currentUiLang = localStorage.getItem('uiLang') || 'hu';
         let currentAnalysis = null;
@@ -485,6 +581,42 @@
         let practiceMode = 'saved';
         let currentPracticeIndex = 0;
         let isCardFlipped = false;
+        let currentEmailTask = null;
+
+        const emailPhrasesData = [
+            {
+                catHu: "1. Megszólítás & Bevezetés",
+                catEn: "1. Greeting & Opening",
+                items: [
+                    { de: "Liebe Sophie, / Hallo liebe Sophie!", hu: "Kedves Sophie! / Szia kedves Sophie!", en: "Dear Sophie, / Hello dear Sophie!" },
+                    { de: "Vielen Dank für deine E-Mail. / Danke dir für deine letzte schöne E-Mail.", hu: "Köszönöm szépen az e-mailedet.", en: "Thank you very much for your email." },
+                    { de: "Lange nichts von dir gehört. / Wir haben uns lange nicht gesehen.", hu: "Rég hallottam felőled. / Rég nem láttuk egymást.", en: "Haven't heard from you in a long time." },
+                    { de: "Wie geht's dir? Ist alles gut bei dir?", hu: "Hogy vagy? Minden rendben van nálad?", en: "How are you? Is everything good with you?" },
+                    { de: "Deine E-Mail hat mich erinnert an die Zeit unserer Kindheit.", hu: "Az e-mailed emlékeztetett a gyerekkorunkra.", en: "Your email reminded me of our childhood." }
+                ]
+            },
+            {
+                catHu: "2. Gyerekkori álom & Jelenlegi tervek (Bence példái is)",
+                catEn: "2. Childhood Dream & Current Plans",
+                items: [
+                    { de: "Als Kind hatte ich den Traum, dass ich ein Pilot werde.", hu: "Gyerekként az volt az álmom, hogy pilóta leszek.", en: "As a child, I had the dream of becoming a pilot." },
+                    { de: "Heute möchte ich als Software Developer arbeiten. Deswegen mache ich ein Masterstudium.", hu: "Ma szoftverfejlesztőként szeretnék dolgozni. Ezért csinálok mesterképzést.", en: "Today I want to work as a software developer. That's why I'm doing a Master's degree." },
+                    { de: "Ich habe schon meinen Bachelor abgeschlossen.", hu: "Már befejeztem az alapképzésemet.", en: "I have already completed my Bachelor's degree." },
+                    { de: "Obwohl ich viele Stunden gelernt habe, habe ich die Prüfung nicht geschafft.", hu: "Bár sok órát tanultam, nem sikerült a vizsga.", en: "Although I studied for many hours, I didn't pass the exam." },
+                    { de: "Es freut mich, dass du heute wirklich eine Polizistin bist, und ich wünsche dir viel Erfolg in der Zukunft!", hu: "Örülök, hogy ma tényleg rendőrnő vagy, és sok sikert kívánok a jövőben!", en: "I'm glad you are really a police officer today, and I wish you much success in the future!" }
+                ]
+            },
+            {
+                catHu: "3. Találkozó szervezése & Elköszönés",
+                catEn: "3. Arranging a Meeting & Sign-off",
+                items: [
+                    { de: "Hast du Zeit für ein Treffen auf einen Kaffee?", hu: "Van időd egy kávézós találkozóra?", en: "Do you have time to meet for a coffee?" },
+                    { de: "Hast du am Samstag Zeit? Gehen wir schwimmen? Und dann können wir einen Kebap essen, oder? Was meinst du?", hu: "Érsz rá szombaton? Elmegyünk úszni? És utána ehetünk egy kebabot, nem? Mit gondolsz?", en: "Are you free on Saturday? Shall we go swimming? And then we can eat a kebab, right? What do you think?" },
+                    { de: "Wenn du am Wochenende Zeit hast, können wir ins Restaurant gehen. Ich lade dich ein.", hu: "Ha van időd a hétvégén, elmehetünk étterembe. Meghívlak.", en: "If you have time on the weekend, we can go to a restaurant. My treat." },
+                    { de: "Liebe Grüße, [Vorname] / Mit freundlichen Grüßen (formell)", hu: "Üdvözlettel, [Keresztnév] / Tisztelettel (hivatalos)", en: "Best regards, [First name] / Yours sincerely (formal)" }
+                ]
+            }
+        ];
 
         const i18n = {
             hu: {
@@ -492,6 +624,7 @@
                 tabDict: "📘 Szótár",
                 tabPrac: "🏋️ Gyakorló",
                 tabGram: "📙 Nyelvtan",
+                tabEmail: "✉️ E-Mail",
                 queryPlaceholder: "Német szó vagy mondat...",
                 analyzeBtn: "Elemzés",
                 loading: "Gemini AI elemzés folyamatban...",
@@ -499,6 +632,9 @@
                 lblExamples: "Példamondatok (A2)",
                 lblExplanation: "Magyarázat",
                 saveWordBtn: "Mentés a szótáramba",
+                lblImportTitle: "📥 Szószedet importálása (.txt)",
+                importBtn: "Import",
+                importingMsg: "Feldolgozás folyamatban (25-ös csomagokban, ez ~30-40 mp lehet)...",
                 lblSavedWords: "Mentett szavaim",
                 emptyHistory: "Még nincs mentett szavad.",
                 modeSaved: "📚 Saját szavaim",
@@ -523,9 +659,24 @@
                 badgeOk: "HELYES MONDAT ✓",
                 badgeErr: "HIBA A MONDATBAN ✗",
                 savedAlert: "Sikeresen elmentve!",
-                lblImportTitle: "📥 Szószedet importálása (.txt)",
-                importBtn: "Import",
-                importingMsg: "Feldolgozás folyamatban (25-ös csomagokban, ez ~30-40 mp lehet)...",
+                genEmailTopicBtn: "Új téma 🎲",
+                emailTopicLoading: "E-mail vizsgafeladat generálása...",
+                lblEmailTaskTitle: "✍️ Írásbeli feladat (A2)",
+                lblEmailPoints: "Kötelező pontok (Leitpunkte)",
+                userEmailPlaceholder: "Írd ide a német e-mailedet (megszólítás, 3-4 pont, elköszönés)...",
+                checkEmailBtn: "E-mail ellenőrzése ✅",
+                emailCheckLoading: "E-mail kiértékelése folyamatban...",
+                lblEmailEvalTitle: "📊 Értékelés & Javítás",
+                lblPointsCheck: "Tartalmi pontok teljesítése",
+                lblCorrectedEmail: "Javított verziód",
+                lblEmailFeedback: "Részletes visszajelzés",
+                lblSampleEmail: "Mintamegoldás (A2)",
+                lblEmailPhrasesTitle: "📚 Órai e-mail fordulatok",
+                emailTypes: [
+                    { val: "mixed", label: "Vegyes A2 vizsgatéma (Du / Sie)" },
+                    { val: "informal", label: "Baráti e-mail (Du - meghívás, tervek)" },
+                    { val: "formal", label: "Hivatalos e-mail (Sie - időpont, lemondás)" }
+                ],
                 topics: [
                     { val: "Általános mindennapi A2 szókincs (Ausztria)", label: "Vegyes A2 (Mindennapok)" },
                     { val: "Munka, álláskeresés, önéletrajz és AMS", label: "Munka & AMS" },
@@ -539,6 +690,7 @@
                 tabDict: "📘 Dictionary",
                 tabPrac: "🏋️ Practice",
                 tabGram: "📙 Grammar",
+                tabEmail: "✉️ E-Mail",
                 queryPlaceholder: "German word or sentence...",
                 analyzeBtn: "Analyze",
                 loading: "Gemini AI analysis in progress...",
@@ -546,6 +698,9 @@
                 lblExamples: "Example Sentences (A2)",
                 lblExplanation: "Explanation",
                 saveWordBtn: "Save to My Vocabulary",
+                lblImportTitle: "📥 Import Vocabulary (.txt)",
+                importBtn: "Import",
+                importingMsg: "Processing in batches of 25 (this may take ~30-40 sec)...",
                 lblSavedWords: "Saved Vocabulary",
                 emptyHistory: "No saved words yet.",
                 modeSaved: "📚 My Words",
@@ -570,9 +725,24 @@
                 badgeOk: "CORRECT SENTENCE ✓",
                 badgeErr: "GRAMMAR ERROR ✗",
                 savedAlert: "Saved successfully!",
-                lblImportTitle: "📥 Import Vocabulary (.txt)",
-                importBtn: "Import",
-                importingMsg: "Processing in batches of 25 (this may take ~30-40 sec)...",
+                genEmailTopicBtn: "New Topic 🎲",
+                emailTopicLoading: "Generating A2 email exam task...",
+                lblEmailTaskTitle: "✍️ Writing Task (A2)",
+                lblEmailPoints: "Mandatory Points (Leitpunkte)",
+                userEmailPlaceholder: "Write your German email here (greeting, 3-4 points, sign-off)...",
+                checkEmailBtn: "Check Email ✅",
+                emailCheckLoading: "Evaluating your email...",
+                lblEmailEvalTitle: "📊 Evaluation & Correction",
+                lblPointsCheck: "Required Points Check",
+                lblCorrectedEmail: "Your Corrected Version",
+                lblEmailFeedback: "Detailed Feedback",
+                lblSampleEmail: "Model Answer (A2)",
+                lblEmailPhrasesTitle: "📚 Class Email Phrases",
+                emailTypes: [
+                    { val: "mixed", label: "Mixed A2 Exam Topic (Du / Sie)" },
+                    { val: "informal", label: "Informal Email (Du - friend, plans)" },
+                    { val: "formal", label: "Formal Email (Sie - appointment, cancel)" }
+                ],
                 topics: [
                     { val: "General everyday A2 vocabulary (Austria)", label: "General A2 (Everyday)" },
                     { val: "Work, job hunting, CV and AMS", label: "Work & Job Hunting" },
@@ -595,6 +765,7 @@
             document.getElementById('tabDictBtn').innerText = t.tabDict;
             document.getElementById('tabPracBtn').innerText = t.tabPrac;
             document.getElementById('tabGramBtn').innerText = t.tabGram;
+            document.getElementById('tabEmailBtn').innerText = t.tabEmail;
             document.getElementById('queryInput').placeholder = t.queryPlaceholder;
             document.getElementById('analyzeBtn').innerText = t.analyzeBtn;
             document.getElementById('loading').innerText = t.loading;
@@ -602,6 +773,8 @@
             document.getElementById('lblExamples').innerText = t.lblExamples;
             document.getElementById('lblExplanation').innerText = t.lblExplanation;
             document.getElementById('saveWordBtn').innerText = t.saveWordBtn;
+            document.getElementById('lblImportTitle').innerText = t.lblImportTitle;
+            document.getElementById('importBtn').innerText = t.importBtn;
             document.getElementById('lblSavedWords').innerText = t.lblSavedWords;
 
             document.getElementById('modeSavedBtn').innerText = t.modeSaved;
@@ -621,12 +794,22 @@
             document.getElementById('lblGrammarTags').innerText = t.lblGrammarTags;
             document.getElementById('lblGrammarExpl').innerText = t.lblGrammarExpl;
 
-            document.getElementById('lblImportTitle').innerText = t.lblImportTitle;
-            document.getElementById('importBtn').innerText = t.importBtn;
+            document.getElementById('genEmailTopicBtn').innerText = t.genEmailTopicBtn;
+            document.getElementById('emailTopicLoading').innerText = t.emailTopicLoading;
+            document.getElementById('lblEmailTaskTitle').innerText = t.lblEmailTaskTitle;
+            document.getElementById('lblEmailPoints').innerText = t.lblEmailPoints;
+            document.getElementById('userEmailInput').placeholder = t.userEmailPlaceholder;
+            document.getElementById('checkEmailBtn').innerText = t.checkEmailBtn;
+            document.getElementById('emailCheckLoading').innerText = t.emailCheckLoading;
+            document.getElementById('lblEmailEvalTitle').innerText = t.lblEmailEvalTitle;
+            document.getElementById('lblPointsCheck').innerText = t.lblPointsCheck;
+            document.getElementById('lblCorrectedEmail').innerText = t.lblCorrectedEmail;
+            document.getElementById('lblEmailFeedback').innerText = t.lblEmailFeedback;
+            document.getElementById('lblSampleEmail').innerText = t.lblSampleEmail;
+            document.getElementById('lblEmailPhrasesTitle').innerText = t.lblEmailPhrasesTitle;
 
-            // Témakör dropdown frissítése
             const topicSelect = document.getElementById('topicSelect');
-            const prevIndex = topicSelect.selectedIndex >= 0 ? topicSelect.selectedIndex : 0;
+            const prevTopicIdx = topicSelect.selectedIndex >= 0 ? topicSelect.selectedIndex : 0;
             topicSelect.innerHTML = '';
             t.topics.forEach(item => {
                 const opt = document.createElement('option');
@@ -634,8 +817,20 @@
                 opt.innerText = item.label;
                 topicSelect.appendChild(opt);
             });
-            topicSelect.selectedIndex = prevIndex;
+            topicSelect.selectedIndex = prevTopicIdx;
 
+            const emailTypeSelect = document.getElementById('emailTypeSelect');
+            const prevEmailIdx = emailTypeSelect.selectedIndex >= 0 ? emailTypeSelect.selectedIndex : 0;
+            emailTypeSelect.innerHTML = '';
+            t.emailTypes.forEach(item => {
+                const opt = document.createElement('option');
+                opt.value = item.val;
+                opt.innerText = item.label;
+                emailTypeSelect.appendChild(opt);
+            });
+            emailTypeSelect.selectedIndex = prevEmailIdx;
+
+            renderEmailPhrases();
             renderHistoryList();
             showPracticeCard();
         }
@@ -648,6 +843,7 @@
             btnElement.classList.add('active');
 
             if (tabId === 'gyakorloTab') initPractice();
+            if (tabId === 'emailTab' && !currentEmailTask) fetchEmailTopic();
         }
 
         async function analyzeWord() {
@@ -723,42 +919,6 @@
             }
         }
 
-        async function importTxtFile() {
-            const fileInput = document.getElementById('txtFileInput');
-            if (!fileInput.files || fileInput.files.length === 0) {
-                alert(currentUiLang === 'en' ? "Please select a .txt file first!" : "Előbb válassz ki egy .txt fájlt!");
-                return;
-            }
-
-            const statusEl = document.getElementById('importStatus');
-            const btn = document.getElementById('importBtn');
-            statusEl.style.display = 'block';
-            statusEl.innerText = i18n[currentUiLang].importingMsg;
-            btn.disabled = true;
-
-            const formData = new FormData();
-            formData.append('file', fileInput.files[0]);
-
-            try {
-                const res = await fetch(`/api/words/import?lang=${currentUiLang}`, {
-                    method: 'POST',
-                    body: formData
-                });
-                const data = await res.json();
-                if (!res.ok) throw new Error(data.detail || "Import error");
-
-                statusEl.innerText = currentUiLang === 'en'
-                    ? `Done! Imported: ${data.imported} new words (skipped duplicates: ${data.skipped}).`
-                    : `Kész! Importálva: ${data.imported} új szó (kihagyott duplikáció: ${data.skipped}).`;
-                fileInput.value = '';
-                await loadHistory();
-            } catch (err) {
-                statusEl.innerText = "Error: " + err.message;
-            } finally {
-                btn.disabled = false;
-            }
-        }
-
         async function loadHistory() {
             try {
                 const res = await fetch('/api/words');
@@ -795,7 +955,6 @@
             });
         }
 
-        /* --- GYAKORLÓ LOGIKA --- */
         function setPracticeMode(mode) {
             practiceMode = mode;
             document.getElementById('modeSavedBtn').classList.toggle('active', mode === 'saved');
@@ -933,7 +1092,6 @@
             }
         }
 
-        /* --- MONDATELLENŐRZŐ LOGIKA --- */
         async function checkGrammar() {
             const sentence = document.getElementById('grammarInput').value.trim();
             if (!sentence) return;
@@ -983,6 +1141,148 @@
             });
 
             document.getElementById('grammarResultCard').style.display = 'block';
+        }
+
+        async function importTxtFile() {
+            const fileInput = document.getElementById('txtFileInput');
+            if (!fileInput.files || fileInput.files.length === 0) {
+                alert(currentUiLang === 'en' ? "Please select a .txt file first!" : "Előbb válassz ki egy .txt fájlt!");
+                return;
+            }
+
+            const statusEl = document.getElementById('importStatus');
+            const btn = document.getElementById('importBtn');
+            statusEl.style.display = 'block';
+            statusEl.innerText = i18n[currentUiLang].importingMsg;
+            btn.disabled = true;
+
+            const formData = new FormData();
+            formData.append('file', fileInput.files[0]);
+
+            try {
+                const res = await fetch(`/api/words/import?lang=${currentUiLang}`, {
+                    method: 'POST',
+                    body: formData
+                });
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.detail || "Import error");
+
+                statusEl.innerText = currentUiLang === 'en'
+                    ? `Done! Imported: ${data.imported} new words (skipped duplicates: ${data.skipped}).`
+                    : `Kész! Importálva: ${data.imported} új szó (kihagyott duplikáció: ${data.skipped}).`;
+                fileInput.value = '';
+                await loadHistory();
+            } catch (err) {
+                statusEl.innerText = "Error: " + err.message;
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
+        /* --- E-MAIL VIZSGAGYAKORLÓ LOGIKA --- */
+        function renderEmailPhrases() {
+            const container = document.getElementById('emailPhrasesContainer');
+            container.innerHTML = '';
+
+            emailPhrasesData.forEach(group => {
+                const titleEl = document.createElement('div');
+                titleEl.className = 'section-title';
+                titleEl.innerText = currentUiLang === 'en' ? group.catEn : group.catHu;
+                container.appendChild(titleEl);
+
+                const ul = document.createElement('ul');
+                ul.className = 'examples';
+                group.items.forEach(item => {
+                    const li = document.createElement('li');
+                    li.innerHTML = `<strong>${item.de}</strong><span class="phrase-sub">🇭🇺 ${item.hu} &nbsp;|&nbsp; 🇬🇧 ${item.en}</span>`;
+                    ul.appendChild(li);
+                });
+                container.appendChild(ul);
+            });
+        }
+
+        async function fetchEmailTopic() {
+            const emailType = document.getElementById('emailTypeSelect').value;
+            document.getElementById('emailTopicLoading').style.display = 'block';
+            document.getElementById('emailTaskCard').style.display = 'none';
+            document.getElementById('emailResultCard').style.display = 'none';
+
+            try {
+                const res = await fetch('/api/email/topic', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email_type: emailType, lang: currentUiLang })
+                });
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.detail || "Topic error");
+
+                currentEmailTask = data;
+                document.getElementById('emailRecipientBadge').innerText = data.recipient_type;
+                document.getElementById('emailScenarioText').innerText = data.scenario;
+
+                const pointsUl = document.getElementById('emailPointsList');
+                pointsUl.innerHTML = '';
+                data.points.forEach(pt => {
+                    const li = document.createElement('li');
+                    li.innerText = pt;
+                    pointsUl.appendChild(li);
+                });
+
+                document.getElementById('userEmailInput').value = '';
+                document.getElementById('emailTaskCard').style.display = 'block';
+            } catch (err) {
+                alert("Error: " + err.message);
+            } finally {
+                document.getElementById('emailTopicLoading').style.display = 'none';
+            }
+        }
+
+        async function checkUserEmail() {
+            if (!currentEmailTask) return;
+            const userEmail = document.getElementById('userEmailInput').value.trim();
+            if (!userEmail) {
+                alert(currentUiLang === 'en' ? "Please write your email first!" : "Előbb írd meg az e-mailedet!");
+                return;
+            }
+
+            const btn = document.getElementById('checkEmailBtn');
+            btn.disabled = true;
+            document.getElementById('emailCheckLoading').style.display = 'block';
+            document.getElementById('emailResultCard').style.display = 'none';
+
+            try {
+                const res = await fetch('/api/email/check', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        scenario: currentEmailTask.scenario,
+                        points: currentEmailTask.points,
+                        user_email: userEmail,
+                        lang: currentUiLang
+                    })
+                });
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.detail || "Check error");
+
+                const resPointsUl = document.getElementById('resEmailPoints');
+                resPointsUl.innerHTML = '';
+                data.points_covered.forEach(pt => {
+                    const li = document.createElement('li');
+                    li.innerText = pt;
+                    resPointsUl.appendChild(li);
+                });
+
+                document.getElementById('resCorrectedEmail').innerText = data.corrected_email;
+                document.getElementById('resEmailFeedback').innerText = data.feedback;
+                document.getElementById('resSampleEmail').innerText = data.sample_solution;
+
+                document.getElementById('emailResultCard').style.display = 'block';
+            } catch (err) {
+                alert("Error: " + err.message);
+            } finally {
+                btn.disabled = false;
+                document.getElementById('emailCheckLoading').style.display = 'none';
+            }
         }
 
         setUiLang(currentUiLang);
