@@ -383,6 +383,30 @@
             line-height: 1.5;
             white-space: pre-line;
         }
+
+        .grammar-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 8px;
+            font-size: 0.85rem;
+        }
+
+        .grammar-table th, .grammar-table td {
+            border: 1px solid var(--border-color);
+            padding: 8px 10px;
+            text-align: left;
+        }
+
+        .grammar-table th {
+            background-color: rgba(99, 102, 241, 0.15);
+            color: #a5b4fc;
+            font-weight: 600;
+        }
+
+        .grammar-table td:first-child {
+            color: var(--text-muted);
+            font-weight: 600;
+        }
     </style>
 </head>
 <body>
@@ -518,11 +542,43 @@
             <div id="lblGrammarExpl" class="section-title">Magyarázat</div>
             <div class="detail-text" id="resGrammarExplanation"></div>
         </div>
+
+        <!-- KONJUNKTIV II PUSKA -->
+        <div class="card">
+            <div class="card-header">
+                <span id="lblKonjTitle" class="word-title">📌 Konjunktiv II (Feltételes mód)</span>
+                <span class="badge">A2 Puska</span>
+            </div>
+            <div id="lblKonjDesc" class="detail-text" style="font-size: 0.88rem; color: var(--text-muted); margin-bottom: 10px;">
+                Kívánságokhoz, álmokhoz (gyakran a <strong>gern</strong> szóval) és udvarias kérésekhez.
+            </div>
+
+            <table class="grammar-table">
+                <thead>
+                    <tr>
+                        <th>Személy</th>
+                        <th>würden (+ Inf.)</th>
+                        <th>hätten (lenne vmije)</th>
+                        <th>wären (lenne vki)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr><td>ich</td><td>würde</td><td>hätte</td><td>wäre</td></tr>
+                    <tr><td>du</td><td>würdest</td><td>hättest</td><td>wärest / wärst</td></tr>
+                    <tr><td>er/sie/es</td><td>würde</td><td>hätte</td><td>wäre</td></tr>
+                    <tr><td>wir</td><td>würden</td><td>hätten</td><td>wären</td></tr>
+                    <tr><td>ihr</td><td>würdet</td><td>hättet</td><td>wäret / wärt</td></tr>
+                    <tr><td>sie / Sie</td><td>würden</td><td>hätten</td><td>wären</td></tr>
+                </tbody>
+            </table>
+
+            <div id="lblKonjExamples" class="section-title">Órai példamondatok</div>
+            <ul class="examples" id="konjExamplesList"></ul>
+        </div>
     </div>
 
     <!-- ================= 4. E-MAIL ÍRÁS & VIZSGAGYAKORLÓ FÜL ================= -->
     <div id="emailTab" class="tab-content">
-        <!-- Belső almenü: Vizsgagyakorló vs. Fordulatok & Sablonok -->
         <div class="mode-switch">
             <button id="emailModePracticeBtn" class="mode-btn active" onclick="setEmailMode('practice')">✍️ Vizsgagyakorló</button>
             <button id="emailModePhrasesBtn" class="mode-btn" onclick="setEmailMode('phrases')">📚 Fordulatok & Sablonok</button>
@@ -592,12 +648,35 @@
         let isCardFlipped = false;
         let currentEmailTask = null;
 
+        const konjExamplesData = [
+            {
+                de: "Ich würde gern einen Urlaub machen.",
+                hu: "Szívesen elmennék nyaralni. (würde + Infinitiv a mondat végén)",
+                en: "I would like to go on vacation. (würde + infinitive at the end)"
+            },
+            {
+                de: "Ich habe kein Auto. → Ich hätte gern ein Auto.",
+                hu: "Nincs autóm. → Bárcsak lenne egy autóm.",
+                en: "I don't have a car. → I wish I had a car."
+            },
+            {
+                de: "Ich bin arm. → Ich wäre gern reich (Millionär).",
+                hu: "Szegény vagyok. → Szívesen lennék gazdag (milliomos).",
+                en: "I am poor. → I wish I were rich (a millionaire)."
+            },
+            {
+                de: "Wir könnten zusammen Volleyball spielen!",
+                hu: "Játszhatnánk együtt röplabdát! (könnten = tudnánk / -hatnánk)",
+                en: "We could play volleyball together!"
+            }
+        ];
+
         const emailPhrasesData = [
             {
                 catHu: "1. Baráti megszólítás & Bevezetés (Informell - Du)",
                 catEn: "1. Informal Greeting & Opening (Du)",
                 items: [
-                    { de: "Liebe Sophie, / Lieber Lukas, / Hallo liebe Sophie!", hu: "Kedves Sophie! / Kedves Lukas! / Szia kedves Sophie!", en: "Dear Sophie, / Dear Lukas, / Hello dear Sophie!" },
+                    { de: "Liebe Sophie, / Lieber Max, / Hallo liebe Sophie!", hu: "Kedves Sophie! / Kedves Max! / Szia kedves Sophie!", en: "Dear Sophie, / Dear Max, / Hello dear Sophie!" },
                     { de: "Vielen Dank für deine E-Mail. / Danke dir für deine letzte schöne E-Mail.", hu: "Köszönöm szépen az e-mailedet.", en: "Thank you very much for your email." },
                     { de: "Lange nichts von dir gehört. / Wir haben uns lange nicht gesehen.", hu: "Rég hallottam felőled. / Rég nem láttuk egymást.", en: "Haven't heard from you in a long time." },
                     { de: "Wie geht es dir? / Wie geht's dir? Ist alles gut bei dir?", hu: "Hogy vagy? Minden rendben van nálad?", en: "How are you? Is everything good with you?" },
@@ -605,8 +684,20 @@
                 ]
             },
             {
-                catHu: "2. Hivatalos megszólítás & Ügyintézés (Formell - Sie)",
-                catEn: "2. Formal Greeting & Purpose (Sie)",
+                catHu: "2. Sport, Szabadidő & Meghívás (Órai e-mail példák)",
+                catEn: "2. Sports, Free Time & Invitation (Class Examples)",
+                items: [
+                    { de: "Ich habe einen interessanten Artikel über „Warum Sport so wichtig ist“ gelesen.", hu: "Olvastam egy érdekes cikket arról, hogy „Miért olyan fontos a sport”.", en: "I read an interesting article about 'Why sport is so important'." },
+                    { de: "Deshalb möchte ich mehr Sport treiben.", hu: "Ezért többet szeretnék sportolni.", en: "Therefore, I would like to do more sports." },
+                    { de: "Ich möchte einen Sport mit Freunden machen, der viel Spaß macht. Wir könnten zusammen Volleyball spielen!", hu: "Olyan sportot szeretnék űzni a barátokkal, ami sok örömet okoz. Röplabdázhatnánk együtt!", en: "I want to do a sport with friends that is a lot of fun. We could play volleyball together!" },
+                    { de: "Das ist nicht so anstrengend wie Laufen und man kann dabei gut lachen.", hu: "Ez nem olyan megerőltető, mint a futás, és közben jókat lehet nevetni.", en: "It is not as exhausting as running and you can have a good laugh while doing it." },
+                    { de: "Volleyball ist auch gut für die Gesundheit und gibt Kraft für den Alltag.", hu: "A röplabda az egészségnek is jót tesz, és erőt ad a mindennapokhoz.", en: "Volleyball is also good for your health and gives strength for everyday life." },
+                    { de: "Hast du am Samstag Zeit? Schreib mir bald!", hu: "Érsz rá szombaton? Írj nekem hamar!", en: "Do you have time on Saturday? Write to me soon!" }
+                ]
+            },
+            {
+                catHu: "3. Hivatalos megszólítás & Ügyintézés (Formell - Sie)",
+                catEn: "3. Formal Greeting & Purpose (Sie)",
                 items: [
                     { de: "Sehr geehrte Damen und Herren, / Sehr geehrter Herr Müller, / Sehr geehrte Frau Weber,", hu: "Tisztelt Hölgyeim és Uraim! / Tisztelt Müller Úr! / Tisztelt Weber Asszony!", en: "Dear Sir or Madam, / Dear Mr. Müller, / Dear Ms. Weber," },
                     { de: "Ich schreibe Ihnen, weil ich mehr Informationen bekommen möchte.", hu: "Azért írok Önöknek, mert több információt szeretnék kapni.", en: "I am writing to you because I would like to receive more information." },
@@ -616,8 +707,8 @@
                 ]
             },
             {
-                catHu: "3. Információkérés & Udvarias kérdések (Mellékmondatokkal)",
-                catEn: "3. Asking for Info & Polite Questions",
+                catHu: "4. Információkérés & Udvarias kérdések (Mellékmondatokkal)",
+                catEn: "4. Asking for Info & Polite Questions",
                 items: [
                     { de: "Könnten Sie mir bitte sagen, wie viel ein Monat kostet?", hu: "Meg tudnák mondani kérem, mennyibe kerül egy hónap?", en: "Could you please tell me how much one month costs?" },
                     { de: "Deshalb möchte ich gerne wissen, welche Öffnungszeiten Sie haben.", hu: "Ezért szeretném tudni, milyen nyitvatartási idejük van.", en: "Therefore, I would like to know what your opening hours are." },
@@ -627,8 +718,8 @@
                 ]
             },
             {
-                catHu: "4. Lemondás, Kimentés & Időpont-módosítás (Vizsgaklasszikusok)",
-                catEn: "4. Canceling, Apologizing & Rescheduling",
+                catHu: "5. Lemondás, Kimentés & Időpont-módosítás (Vizsgaklasszikusok)",
+                catEn: "5. Canceling, Apologizing & Rescheduling",
                 items: [
                     { de: "Leider kann ich am Freitag nicht kommen, weil ich krank geworden bin.", hu: "Sajnos pénteken nem tudok jönni, mert megbetegedtem.", en: "Unfortunately, I cannot come on Friday because I got sick." },
                     { de: "Ich muss meinen Termin leider absagen / verschieben.", hu: "Sajnos le kell mondanom / el kell halasztanom az időpontomat.", en: "Unfortunately, I have to cancel / reschedule my appointment." },
@@ -638,8 +729,8 @@
                 ]
             },
             {
-                catHu: "5. Gyerekkori álom & Tanulmányok (Órai példák)",
-                catEn: "5. Childhood Dream & Studies (Class Examples)",
+                catHu: "6. Gyerekkori álom & Tanulmányok (Órai példák)",
+                catEn: "6. Childhood Dream & Studies (Class Examples)",
                 items: [
                     { de: "Als Kind hatte ich den Traum, dass ich ein Pilot werde.", hu: "Gyerekként az volt az álmom, hogy pilóta leszek.", en: "As a child, I had the dream of becoming a pilot." },
                     { de: "Heute möchte ich als Software Developer arbeiten. Deswegen mache ich ein Masterstudium.", hu: "Ma szoftverfejlesztőként szeretnék dolgozni. Ezért csinálok mesterképzést.", en: "Today I want to work as a software developer. That's why I'm doing a Master's degree." },
@@ -648,8 +739,8 @@
                 ]
             },
             {
-                catHu: "6. Találkozó szervezése & Elköszönések",
-                catEn: "6. Arranging a Meeting & Sign-offs",
+                catHu: "7. Találkozó szervezése & Elköszönések",
+                catEn: "7. Arranging a Meeting & Sign-offs",
                 items: [
                     { de: "Hast du am Samstag Zeit? Gehen wir schwimmen? Und dann können wir einen Kebap essen, oder? Was meinst du?", hu: "Érsz rá szombaton? Elmegyünk úszni? És utána ehetünk egy kebabot, nem? Mit gondolsz?", en: "Are you free on Saturday? Shall we go swimming? And then we can eat a kebab, right? What do you think?" },
                     { de: "Ich freue mich auf deine Antwort! / Bis bald!", hu: "Örömmel várom a válaszodat! / Hamarosan találkozunk!", en: "I look forward to your reply! / See you soon!" },
@@ -700,6 +791,9 @@
                 lblGrammarExpl: "Magyarázat",
                 badgeOk: "HELYES MONDAT ✓",
                 badgeErr: "HIBA A MONDATBAN ✗",
+                lblKonjTitle: "📌 Konjunktiv II (Feltételes mód)",
+                lblKonjDesc: "Kívánságokhoz, álmokhoz (gyakran a gern szóval) és udvarias kérésekhez.",
+                lblKonjExamples: "Órai példamondatok",
                 savedAlert: "Sikeresen elmentve!",
                 emailModePractice: "✍️ Vizsgagyakorló",
                 emailModePhrases: "📚 Fordulatok & Sablonok",
@@ -768,6 +862,9 @@
                 lblGrammarExpl: "Explanation",
                 badgeOk: "CORRECT SENTENCE ✓",
                 badgeErr: "GRAMMAR ERROR ✗",
+                lblKonjTitle: "📌 Konjunktiv II (Subjunctive II)",
+                lblKonjDesc: "Used for wishes, dreams (often with 'gern'), and polite requests.",
+                lblKonjExamples: "Class Examples",
                 savedAlert: "Saved successfully!",
                 emailModePractice: "✍️ Exam Simulator",
                 emailModePhrases: "📚 Phrases & Templates",
@@ -839,6 +936,9 @@
             document.getElementById('lblCorrected').innerText = t.lblCorrected;
             document.getElementById('lblGrammarTags').innerText = t.lblGrammarTags;
             document.getElementById('lblGrammarExpl').innerText = t.lblGrammarExpl;
+            document.getElementById('lblKonjTitle').innerText = t.lblKonjTitle;
+            document.getElementById('lblKonjDesc').innerText = t.lblKonjDesc;
+            document.getElementById('lblKonjExamples').innerText = t.lblKonjExamples;
 
             document.getElementById('emailModePracticeBtn').innerText = t.emailModePractice;
             document.getElementById('emailModePhrasesBtn').innerText = t.emailModePhrases;
@@ -878,6 +978,7 @@
             });
             emailTypeSelect.selectedIndex = prevEmailIdx;
 
+            renderKonjExamples();
             renderEmailPhrases();
             renderHistoryList();
             showPracticeCard();
@@ -899,6 +1000,16 @@
             document.getElementById('emailModePhrasesBtn').classList.toggle('active', mode === 'phrases');
             document.getElementById('emailPracticeSection').style.display = mode === 'practice' ? 'block' : 'none';
             document.getElementById('emailPhrasesSection').style.display = mode === 'phrases' ? 'block' : 'none';
+        }
+
+        function renderKonjExamples() {
+            const ul = document.getElementById('konjExamplesList');
+            ul.innerHTML = '';
+            konjExamplesData.forEach(item => {
+                const li = document.createElement('li');
+                li.innerHTML = `<strong>${item.de}</strong><span class="phrase-sub">🇭🇺 ${item.hu} &nbsp;|&nbsp; 🇬🇧 ${item.en}</span>`;
+                ul.appendChild(li);
+            });
         }
 
         async function analyzeWord() {
