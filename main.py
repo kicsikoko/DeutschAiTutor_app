@@ -417,6 +417,17 @@ class EmailTopicResponse(BaseModel):
     scenario: str
     points: List[str]
 
+class EmailSentenceItem(BaseModel):
+    german_word: str
+    article: Optional[str] = None
+    plural: Optional[str] = None
+    word_type: str = "E-Mail Satz"
+    hungarian_translation: str
+    english_translation: str
+    conjugation_notes: Optional[str] = ""
+    example_sentences: List[str] = []
+    grammar_explanation: Optional[str] = ""
+
 class EmailCheckRequest(BaseModel):
     scenario: str
     points: List[str]
@@ -428,6 +439,7 @@ class EmailCheckResponse(BaseModel):
     corrected_email: str
     feedback: str
     sample_solution: str
+    extracted_sentences: List[EmailSentenceItem]
 
 
 # --- 6. E-MAIL TÉMA GENERÁLÁSA (A2 VIZSGAFORMÁTUM) ---
@@ -502,6 +514,16 @@ async def check_user_email(req: EmailCheckRequest):
     - corrected_email: The student's full email corrected into natural, grammatically accurate A2 German (keeping their original ideas and tone, fixing greeting/sign-off register Du vs. Sie if needed).
     - feedback: Detailed, supportive explanation in {target_lang} pointing out grammar errors (word order, cases, verb forms, Du/Sie consistency) and praising what they did well.
     - sample_solution: A clean, natural A2 model answer (50-70 words) covering all points.
+    - extracted_sentences: Extract each meaningful corrected German sentence from `corrected_email` (skip trivial 1-2 word greetings/names like "Liebe Sophie," or "Bence", keep useful full sentences). For each sentence provide:
+      - german_word: the corrected German sentence
+      - article: null
+      - plural: null
+      - word_type: "E-Mail Satz"
+      - hungarian_translation: natural Hungarian translation
+      - english_translation: natural English translation
+      - conjugation_notes: ""
+      - example_sentences: []
+      - grammar_explanation: brief 1-sentence grammar note in {target_lang} (or "" if straightforward)
     """
 
     candidate_models = ['gemini-3.5-flash-lite', 'gemini-3.8-flash']

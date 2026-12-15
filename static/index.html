@@ -613,6 +613,9 @@
                     <span id="lblEmailEvalTitle" class="word-title">📊 Értékelés & Javítás</span>
                 </div>
 
+                <div id="savedSentencesBanner" style="display: none; background: rgba(16, 185, 129, 0.12); border: 1px solid #10b981; color: #10b981; padding: 10px 12px; border-radius: 10px; font-size: 0.88rem; font-weight: 600; margin-bottom: 12px;">
+                </div>
+
                 <div id="lblPointsCheck" class="section-title">Tartalmi pontok teljesítése</div>
                 <ul class="examples" id="resEmailPoints"></ul>
 
@@ -1440,6 +1443,30 @@
                 document.getElementById('resCorrectedEmail').innerText = data.corrected_email;
                 document.getElementById('resEmailFeedback').innerText = data.feedback;
                 document.getElementById('resSampleEmail').innerText = data.sample_solution;
+
+                // Kijavított mondatok automatikus mentése a szótárba
+                let newlySavedCount = 0;
+                if (data.extracted_sentences && data.extracted_sentences.length > 0) {
+                    for (const item of data.extracted_sentences) {
+                        const alreadyExists = savedWords.some(
+                            w => w.german_word.trim().toLowerCase() === item.german_word.trim().toLowerCase()
+                        );
+                        if (!alreadyExists) {
+                            await saveWordToDb(item);
+                            newlySavedCount++;
+                        }
+                    }
+                }
+
+                const banner = document.getElementById('savedSentencesBanner');
+                if (newlySavedCount > 0) {
+                    banner.style.display = 'block';
+                    banner.innerText = currentUiLang === 'en'
+                        ? `💾 ${newlySavedCount} corrected sentence(s) automatically saved to your vocabulary!`
+                        : `💾 ${newlySavedCount} kijavított mondat automatikusan elmentve a szótáradba!`;
+                } else {
+                    banner.style.display = 'none';
+                }
 
                 document.getElementById('emailResultCard').style.display = 'block';
             } catch (err) {
