@@ -575,6 +575,32 @@
             <div id="lblKonjExamples" class="section-title">Órai példamondatok</div>
             <ul class="examples" id="konjExamplesList"></ul>
         </div>
+        <!-- ÚTBAIGAZÍTÁS & ELÖLJÁRÓSZÓK + NÉVELŐK PUSKA -->
+        <div class="card">
+            <div class="card-header">
+                <span id="lblPrepTitle" class="word-title">🧭 Útbaigazítás (Akkusativ / Dativ)</span>
+                <span class="badge">A2 Puska</span>
+            </div>
+
+            <ul class="examples" id="prepList"></ul>
+
+            <div id="lblArticlesTitle" class="section-title">Névelők ragozása (Akkusativ vs. Dativ)</div>
+            <table class="grammar-table">
+                <thead>
+                    <tr>
+                        <th>Nem / Szám</th>
+                        <th>Akkusativ (Kit? Mit?)</th>
+                        <th>Dativ (Kinek? Minek? Hol?)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr><td>der (hímnem)</td><td>den / einen</td><td>dem / einem</td></tr>
+                    <tr><td>die (nőnem)</td><td>die / eine</td><td>der / einer</td></tr>
+                    <tr><td>das (semleges)</td><td>das / ein</td><td>dem / einem</td></tr>
+                    <tr><td>die (többes)</td><td>die / —</td><td>den / — (+n)</td></tr>
+                </tbody>
+            </table>
+        </div>
     </div>
 
     <!-- ================= 4. E-MAIL ÍRÁS & VIZSGAGYAKORLÓ FÜL ================= -->
@@ -671,6 +697,34 @@
                 de: "Wir könnten zusammen Volleyball spielen!",
                 hu: "Játszhatnánk együtt röplabdát! (könnten = tudnánk / -hatnánk)",
                 en: "We could play volleyball together!"
+            }
+        ];
+
+        const prepExamplesData = [
+            {
+                de: "durch + Akkusativ → durch den/einen Park, durch das/ein Haus, durch die/eine Unterführung",
+                hu: "keresztül / át (a parkon, a házon, az aluljárón át)",
+                en: "through (through the park, the house, the underpass)"
+            },
+            {
+                de: "Akkusativ + entlang → den/einen Fluss entlang, das/ein Gebäude entlang, die/eine Straße entlang",
+                hu: "mentén – a főnév UTÁN áll! (a folyó, az épület, az utca mentén)",
+                en: "along – placed AFTER the noun! (along the river, the building, the street)"
+            },
+            {
+                de: "gegenüber + Dativ → gegenüber dem/einem Turm, dem/einem Haus, der/einer Schule",
+                hu: "szemben (a toronnyal, a házzal, az iskolával szemben)",
+                en: "opposite / across from (the tower, the house, the school)"
+            },
+            {
+                de: "bis zu + Dativ → bis zum (zu dem) Turm, bis zum Haus, bis zur (zu der) Post",
+                hu: "egészen ...-ig (a toronyig, a házig, a postáig)",
+                en: "as far as / up to (the tower, the house, the post office)"
+            },
+            {
+                de: "an + Dativ + vorbei → am (an dem) Bahnhof vorbei, am Haus vorbei, an der Apotheke vorbei",
+                hu: "mellett el (a pályaudvar, a ház, a gyógyszertár mellett el)",
+                en: "past (past the train station, the house, the pharmacy)"
             }
         ];
 
@@ -797,6 +851,8 @@
                 lblKonjTitle: "📌 Konjunktiv II (Feltételes mód)",
                 lblKonjDesc: "Kívánságokhoz, álmokhoz (gyakran a gern szóval) és udvarias kérésekhez.",
                 lblKonjExamples: "Órai példamondatok",
+                lblPrepTitle: "🧭 Útbaigazítás (Akkusativ / Dativ)",
+                lblArticlesTitle: "Névelők ragozása (Akkusativ vs. Dativ)",
                 savedAlert: "Sikeresen elmentve!",
                 emailModePractice: "✍️ Vizsgagyakorló",
                 emailModePhrases: "📚 Fordulatok & Sablonok",
@@ -868,6 +924,8 @@
                 lblKonjTitle: "📌 Konjunktiv II (Subjunctive II)",
                 lblKonjDesc: "Used for wishes, dreams (often with 'gern'), and polite requests.",
                 lblKonjExamples: "Class Examples",
+                lblPrepTitle: "🧭 Directions & Prepositions (Akk. / Dat.)",
+                lblArticlesTitle: "Article Declension (Akkusativ vs. Dativ)",
                 savedAlert: "Saved successfully!",
                 emailModePractice: "✍️ Exam Simulator",
                 emailModePhrases: "📚 Phrases & Templates",
@@ -942,6 +1000,8 @@
             document.getElementById('lblKonjTitle').innerText = t.lblKonjTitle;
             document.getElementById('lblKonjDesc').innerText = t.lblKonjDesc;
             document.getElementById('lblKonjExamples').innerText = t.lblKonjExamples;
+            document.getElementById('lblPrepTitle').innerText = t.lblPrepTitle;
+            document.getElementById('lblArticlesTitle').innerText = t.lblArticlesTitle;
 
             document.getElementById('emailModePracticeBtn').innerText = t.emailModePractice;
             document.getElementById('emailModePhrasesBtn').innerText = t.emailModePhrases;
@@ -982,6 +1042,7 @@
             emailTypeSelect.selectedIndex = prevEmailIdx;
 
             renderKonjExamples();
+            renderPrepExamples();
             renderEmailPhrases();
             renderHistoryList();
             showPracticeCard();
@@ -1009,6 +1070,16 @@
             const ul = document.getElementById('konjExamplesList');
             ul.innerHTML = '';
             konjExamplesData.forEach(item => {
+                const li = document.createElement('li');
+                li.innerHTML = `<strong>${item.de}</strong><span class="phrase-sub">🇭🇺 ${item.hu} &nbsp;|&nbsp; 🇬🇧 ${item.en}</span>`;
+                ul.appendChild(li);
+            });
+        }
+
+        function renderPrepExamples() {
+            const ul = document.getElementById('prepList');
+            ul.innerHTML = '';
+            prepExamplesData.forEach(item => {
                 const li = document.createElement('li');
                 li.innerHTML = `<strong>${item.de}</strong><span class="phrase-sub">🇭🇺 ${item.hu} &nbsp;|&nbsp; 🇬🇧 ${item.en}</span>`;
                 ul.appendChild(li);
