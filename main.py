@@ -12,6 +12,7 @@ from pydantic import BaseModel
 from dotenv import load_dotenv
 from google import genai
 from google.genai import types
+from datetime import datetime
 
 load_dotenv()
 
@@ -489,6 +490,55 @@ async def generate_email_topic(req: EmailTopicRequest):
     raise HTTPException(status_code=500, detail=f"Gemini API Error: {str(last_exception)}")
 
 
+EMAIL_DB_FILE = DB_PATH
+
+def init_email_history_db():
+    conn = sqlite3.connect(EMAIL_DB_FILE)
+    c = conn.cursor()
+    c.execute("""
+        CREATE TABLE IF NOT EXISTS email_history (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            created_at TEXT NOT NULL,
+            scenario TEXT NOT NULL,
+            user_email TEXT NOT NULL,
+            corrected_email TEXT NOT NULL,
+            feedback TEXT NOT NULL,
+            sample_solution TEXT NOT NULL
+        )
+    """)
+    conn.commit()
+    conn.close()
+
+init_email_history_db()
+
+def save_email_history(scenario: str, user_email: str, corrected_email: str, feedback: str, sample_solution: str):
+    conn = sqlite3.connect(EMAIL_DB_FILE)
+    c = conn.cursor()
+    c.execute("""
+        INSERT INTO email_history (created_at, scenario, user_email, corrected_email, feedback, sample_solution)
+        VALUES (?, ?, ?, ?, ?, ?)
+    """, (
+        datetime.now().strftime("%Y-%m-%d %H:%M"),
+        scenario,
+        user_email,
+        corrected_email,
+        feedback,
+        sample_solution
+    ))
+    conn.commit()
+    conn.close()
+
+@app.get("/api/email/history")
+async def get_email_history():
+    conn = sqlite3.connect(EMAIL_DB_FILE)
+    conn.row_factory = sqlite3.Row
+    c = conn.cursor()
+    c.execute("SELECT * FROM email_history ORDER BY id DESC LIMIT 50")
+    rows = [dict(r) for r in c.fetchall()]
+    conn.close()
+    return rows
+
+
 # --- 7. E-MAIL ELLENŐRZÉS ÉS ÉRTÉKELÉS ---
 @app.post("/api/email/check", response_model=EmailCheckResponse)
 async def check_user_email(req: EmailCheckRequest):
@@ -542,7 +592,15 @@ async def check_user_email(req: EmailCheckRequest):
                     ),
                 )
                 if response.text:
-                    return json.loads(response.text)
+                    result = json.loads(response.text)
+                    save_email_history(
+                        scenario=req.scenario,
+                        user_email=req.user_email,
+                        corrected_email=result.get("corrected_email", ""),
+                        feedback=result.get("feedback", ""),
+                        sample_solution=result.get("sample_solution", "")
+                    )
+                    return result
             except Exception as e:
                 last_exception = e
                 if "503" in str(e) or "UNAVAILABLE" in str(e):
