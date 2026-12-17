@@ -407,6 +407,22 @@
             color: var(--text-muted);
             font-weight: 600;
         }
+
+        .diff-del {
+            color: #f87171;
+            background-color: rgba(239, 68, 68, 0.15);
+            text-decoration: line-through;
+            padding: 1px 4px;
+            border-radius: 4px;
+        }
+
+        .diff-ins {
+            color: #34d399;
+            background-color: rgba(16, 185, 129, 0.18);
+            font-weight: 600;
+            padding: 1px 4px;
+            border-radius: 4px;
+        }
     </style>
 </head>
 <body>
@@ -1475,6 +1491,63 @@
                 document.getElementById('emailTopicLoading').style.display = 'none';
             }
         }
+        function buildWordDiffHtml(originalText, correctedText) {
+            const tokenize = (str) => str.match(/\S+|\s+/g) || [];
+            const a = tokenize(originalText.trim());
+            const b = tokenize(correctedText.trim());
+
+            const m = a.length;
+            const n = b.length;
+            const dp = Array.from({ length: m + 1 }, () => new Array(n + 1).fill(0));
+
+            for (let i = m - 1; i >= 0; i--) {
+                for (let j = n - 1; j >= 0; j--) {
+                    if (a[i] === b[j]) {
+                        dp[i][j] = dp[i + 1][j + 1] + 1;
+                    } else {
+                        dp[i][j] = Math.max(dp[i + 1][j], dp[i][j + 1]);
+                    }
+                }
+            }
+
+            const escapeHtml = (s) =>
+                s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+            let i = 0, j = 0;
+            let html = "";
+
+            while (i < m && j < n) {
+                if (a[i] === b[j]) {
+                    html += escapeHtml(a[i]);
+                    i++; j++;
+                } else if (dp[i + 1][j] >= dp[i][j + 1]) {
+                    html += a[i].trim()
+                        ? `<span class="diff-del">${escapeHtml(a[i])}</span>`
+                        : a[i];
+                    i++;
+                } else {
+                    html += b[j].trim()
+                        ? `<span class="diff-ins">${escapeHtml(b[j])}</span>`
+                        : b[j];
+                    j++;
+                }
+            }
+
+            while (i < m) {
+                html += a[i].trim()
+                    ? `<span class="diff-del">${escapeHtml(a[i])}</span>`
+                    : a[i];
+                i++;
+            }
+            while (j < n) {
+                html += b[j].trim()
+                    ? `<span class="diff-ins">${escapeHtml(b[j])}</span>`
+                    : b[j];
+                j++;
+            }
+
+            return html;
+        }
 
         async function checkUserEmail() {
             if (!currentEmailTask) return;
@@ -1511,10 +1584,13 @@
                     resPointsUl.appendChild(li);
                 });
 
-                document.getElementById('resCorrectedEmail').innerText = data.corrected_email;
+                const correctedEl = document.getElementById('resCorrectedEmail');
+                correctedEl.style.color = 'var(--text-main)';
+                correctedEl.innerHTML = buildWordDiffHtml(userEmail, data.corrected_email);
                 document.getElementById('resEmailFeedback').innerText = data.feedback;
                 document.getElementById('resSampleEmail').innerText = data.sample_solution;
 
+                // Kijavított mondatok automatikus mentése a szótárba
                 // Kijavított mondatok automatikus mentése a szótárba
                 let newlySavedCount = 0;
                 if (data.extracted_sentences && data.extracted_sentences.length > 0) {
@@ -1523,8 +1599,20 @@
                             w => w.german_word.trim().toLowerCase() === item.german_word.trim().toLowerCase()
                         );
                         if (!alreadyExists) {
-                            await saveWordToDb(item);
-                            newlySavedCount++;
+                            const safeItem = {
+                                ...item,
+                                article: item.article || "",
+                                plural: item.plural || "",
+                                conjugation_notes: item.conjugation_notes || "",
+                                grammar_explanation: item.grammar_explanation || "",
+                                example_sentences: item.example_sentences || []
+                            };
+                            try {
+                                await saveWordToDb(safeItem);
+                                newlySavedCount++;
+                            } catch (saveErr) {
+                                console.error("Mentési hiba:", saveErr, safeItem);
+                            }
                         }
                     }
                 }
